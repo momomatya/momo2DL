@@ -1,733 +1,563 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+  <link rel="manifest" href="./manifest.json">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#07090d" />
-  <link rel="manifest" href="./manifest.json" />
-  <title>momo2DL HUD</title>
-
-  <!-- Tailwind CSS CDN & Inter Font -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap" rel="stylesheet" />
-
+  <meta name="theme-color" content="#0f1115" />
+  <title>momo2DL Lap Timer HUD</title>
   <style>
-    /* HUD専用の基本スタイル（オフライン時のフォールバックと滑らかな描画用） */
     :root {
-      color-scheme: dark;
+      --bg: #0f1115;
+      --card-bg: #14171d;
+      --border: #222731;
+      --text: #ffffff;
+      --muted: #8892a2;
+      --cyan: #00e5ff;
+      --green: #00e676;
+      --red: #ff2e44;
+      --amber: #ffb300;
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #07090d;
-      color: #f8fafc;
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      overflow: hidden;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
+      width: 100%; height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden; user-select: none;
     }
-    .tabular {
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+
+    /* 全体コンテナ */
+    .dashboard {
+      display: flex; flex-direction: column; width: 100%; height: 100dvh;
+      padding: 10px 14px 12px 14px; gap: 8px;
     }
-    /* ラップ通過時のフラッシュ演出 */
-    @keyframes lapFlashAnim {
-      0% { box-shadow: inset 0 0 0 4px rgba(0, 212, 255, 0.9), 0 0 28px rgba(0, 212, 255, 0.35); }
-      100% { box-shadow: inset 0 0 0 1px rgba(51, 65, 85, 0.7), 0 0 0 transparent; }
+
+    /* ヘッダー */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      height: 32px; font-size: 13px; font-weight: 600;
     }
-    @keyframes bestFlashAnim {
-      0% { box-shadow: inset 0 0 0 4px rgba(192, 132, 252, 0.95), 0 0 32px rgba(192, 132, 252, 0.45); }
-      100% { box-shadow: inset 0 0 0 1px rgba(51, 65, 85, 0.7), 0 0 0 transparent; }
+    .header-left { display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; background: #555; border-radius: 50%; }
+    .status-dot.connected { background: var(--green); }
+    .rec-badge { display: flex; align-items: center; gap: 4px; font-weight: bold; }
+    .rec-dot { width: 8px; height: 8px; background: #444; border-radius: 50%; }
+    .rec-dot.active { background: var(--red); animation: blink 1s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .track-badge {
+      background: var(--card-bg); border: 1px solid var(--cyan); color: var(--cyan);
+      padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;
     }
-    .flash-lap {
-      animation: lapFlashAnim 1.2s ease-out;
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .btn {
+      background: #1e2430; border: 1px solid #3a455a; color: #fff;
+      padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer;
     }
-    .flash-best {
-      animation: bestFlashAnim 1.5s ease-out;
+    .btn:active { background: #2a3345; }
+    .btn.danger { background: var(--red); border-color: var(--red); }
+
+    /* メインエリア：左右2分割 */
+    .main-grid {
+      flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0;
     }
-    /* 10Hz更新を滑らかに見せるトランジション */
-    .smooth-bar {
-      transition: height 80ms linear, width 80ms linear, left 80ms linear;
+
+    /* 共通カード */
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; display: flex; flex-direction: column; position: relative; min-height: 0;
     }
-    .smooth-wheel {
-      transition: transform 80ms linear;
-      transform-origin: center;
+    .card-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); font-weight: 700; margin-bottom: 2px;
+    }
+
+    /* 左側：タイム＆テレメトリ */
+    .time-card { justify-content: space-between; }
+    .lap-time-section {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+    }
+    .lap-time-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: -4px; }
+    .lap-time-val {
+      font-size: clamp(3.2rem, 9.2vw, 7.5rem); font-weight: 800; color: var(--cyan);
+      font-variant-numeric: tabular-nums; line-height: 0.95; letter-spacing: -1px;
+    }
+
+    /* サブテレメトリ（BEST / LAST / Δ） */
+    .sub-telemetry {
+      display: grid; grid-template-columns: auto 1fr; gap: 8px 16px;
+      border-top: 1px solid #1e242d; padding-top: 8px;
+    }
+    .sub-col-times { display: flex; flex-direction: column; gap: 3px; }
+    .sub-item { display: flex; align-items: baseline; gap: 6px; font-size: 15px; font-weight: bold; }
+    .sub-label { font-size: 11px; color: var(--muted); font-weight: 700; width: 36px; }
+    .sub-val { font-variant-numeric: tabular-nums; }
+    .delta-section { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .delta-header { display: flex; align-items: baseline; gap: 6px; font-size: 15px; font-weight: bold; color: var(--green); }
+    .delta-bar-container {
+      display: flex; align-items: center; background: #1a1e26;
+      border-radius: 3px; height: 16px; padding: 0 4px; font-family: monospace; font-size: 11px;
+    }
+    .delta-bar-fill { color: var(--green); letter-spacing: 1px; font-weight: bold; }
+
+    /* 右側：操作系＆スピード・水温 */
+    .controls-card { display: flex; flex-direction: column; justify-content: space-between; }
+    .controls-top { display: grid; grid-template-columns: 42% 58%; flex: 1; min-height: 0; }
+
+    /* ペダル */
+    .pedal-section { display: flex; flex-direction: column; height: 100%; padding-right: 8px; }
+    .pedal-bars { display: flex; gap: 14px; flex: 1; min-height: 0; padding-top: 4px; }
+    .pedal-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+    .pedal-num { font-size: 15px; font-weight: 800; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+    .pedal-track {
+      width: 100%; flex: 1; background: #1c212a; border-radius: 4px;
+      display: flex; align-items: flex-end; overflow: hidden;
+    }
+    .pedal-fill { width: 100%; transition: height 0.05s linear; border-radius: 2px; }
+    .pedal-fill.brk { background: var(--red); }
+    .pedal-fill.thr { background: var(--green); }
+    .pedal-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+
+    /* ステアリング */
+    .steer-section {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-left: 1px solid #1e242d; padding-left: 8px; position: relative;
+    }
+    .steer-header { display: flex; justify-content: space-between; width: 100%; font-size: 15px; font-weight: 800; }
+    .steer-val { font-variant-numeric: tabular-nums; }
+    .steer-dir { font-size: 11px; color: var(--muted); }
+    .wheel-container { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; width: 100%; min-height: 0; }
+    .wheel-svg {
+      width: clamp(70px, 20vh, 125px); height: clamp(70px, 20vh, 125px);
+      transition: transform 0.05s linear; transform-origin: center;
+    }
+    .steer-gauge { width: 100%; height: 14px; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+    .gauge-arc { width: 80%; height: 4px; background: #222834; border-radius: 2px; position: relative; }
+    .gauge-dot {
+      width: 8px; height: 8px; background: #fff; border-radius: 50%;
+      position: absolute; top: -2px; transform: translateX(-50%); transition: left 0.05s linear;
+    }
+    .gauge-center { width: 2px; height: 8px; background: #555; position: absolute; left: 50%; top: -2px; }
+
+    /* 下段：スピード＆水温（横並び） */
+    .bottom-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      border-top: 1px solid #1e242d; padding-top: 8px; margin-top: 6px;
+    }
+    .metric-box { display: flex; flex-direction: column; }
+    .metric-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .metric-num-wrap { display: flex; align-items: baseline; gap: 3px; margin-top: -2px; }
+    .metric-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .metric-unit { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .metric-bar { width: 100%; height: 3px; background: #1c212a; border-radius: 1.5px; margin-top: 4px; position: relative; }
+    .metric-bar-fill { height: 100%; background: #fff; border-radius: 1.5px; width: 0; transition: width 0.05s linear; }
+
+    /* 縦画面用レスポンシブ（一応対応） */
+    @media (orientation: portrait) {
+      .main-grid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .steer-section { border-left: none; border-top: 1px solid #1e242d; padding-left: 0; padding-top: 6px; }
+      .lap-time-val { font-size: clamp(3rem, 15vw, 5.5rem); }
     }
   </style>
 </head>
-<body class="bg-[#07090d] text-slate-50 h-[100dvh] w-full flex flex-col p-2 sm:p-3 gap-2 sm:gap-3">
+<body>
+  <div class="dashboard">
+    <header>
+      <div class="header-left">
+        <div class="status-dot" id="ble-dot"></div>
+        <span id="ble-name">● BLE: DISCONNECTED</span>
+        <div class="rec-badge">
+          <div class="rec-dot" id="rec-dot"></div>
+          <span id="rec-text">REC</span>
+        </div>
+        <div class="track-badge" id="track-name">[ TRACK -- ]</div>
+      </div>
+      <div class="header-right">
+        <span id="lap-count">LAP 00</span>
+        <span id="clock">--:-- AM</span>
+        <button class="btn" id="btn-demo">DEMO</button>
+        <button class="btn" id="btn-ble">接続</button>
+      </div>
+    </header>
 
-  <!-- トップバー：接続状態・コース名・REC状態・操作ボタン -->
-  <header class="flex items-center justify-between gap-2 bg-[#101520] border border-slate-800/90 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shrink-0">
-    <div class="flex items-center gap-2 min-w-0">
-      <!-- 接続ステータスドット -->
-      <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
-      <span id="connText" class="text-xs sm:text-sm font-bold tracking-wider text-slate-300 truncate">IDLE</span>
-      <!-- GPS自動判定コース名 -->
-      <span id="trackBadge" class="px-2 py-0.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-slate-400 text-xs font-black tracking-wider truncate max-w-[120px] sm:max-w-[180px]">
-        TRACK --
-      </span>
-      <!-- RECインジケータ -->
-      <span id="recBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/60 text-red-400 text-[11px] font-black tracking-wider shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>REC
-      </span>
-      <!-- 周回数 -->
-      <span id="lapBadge" class="px-2 py-0.5 rounded-lg bg-slate-800/90 text-slate-300 text-xs font-bold tabular shrink-0">
-        LAP --
-      </span>
+    <div class="main-grid">
+      <!-- 左側：LAP TIME & TELEMETRY -->
+      <div class="card time-card">
+        <div class="card-title">LAP TIME & TELEMETRY</div>
+        <div class="lap-time-section">
+          <div class="lap-time-label">LAP TIME</div>
+          <div class="lap-time-val" id="lap-time">0:00.00</div>
+        </div>
+        <div class="sub-telemetry">
+          <div class="sub-col-times">
+            <div class="sub-item">
+              <span class="sub-label">BEST</span>
+              <span class="sub-val" id="best-time">0:00.00</span>
+            </div>
+            <div class="sub-item">
+              <span class="sub-label">LAST</span>
+              <span class="sub-val" id="last-time">0:00.00</span>
+            </div>
+          </div>
+          <div class="delta-section">
+            <div class="delta-header">
+              <span class="sub-label">Δ</span>
+              <span class="sub-val" id="delta-val">±0.00</span>
+            </div>
+            <div class="delta-bar-container">
+              <span class="delta-bar-fill" id="delta-bar">[◀|||||||      ]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：DRIVING CONTROLS -->
+      <div class="card controls-card">
+        <div class="controls-top">
+          <!-- ペダル -->
+          <div class="pedal-section">
+            <div class="card-title">PEDALS</div>
+            <div class="pedal-bars">
+              <div class="pedal-col">
+                <span class="pedal-num" id="brk-num">0%</span>
+                <div class="pedal-track">
+                  <div class="pedal-fill brk" id="brk-fill" style="height: 0%;"></div>
+                </div>
+                <span class="pedal-label">BRK</span>
+              </div>
+              <div class="pedal-col">
+                <span class="pedal-num" id="thr-num">0%</span>
+                <div class="pedal-track">
+                  <div class="pedal-fill thr" id="thr-fill" style="height: 0%;"></div>
+                </div>
+                <span class="pedal-label">THR</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ステアリング -->
+          <div class="steer-section" id="steer-box">
+            <div class="steer-header">
+              <span class="card-title">STEER</span>
+              <div>
+                <span class="steer-val" id="steer-val">0°</span>
+                <span class="steer-dir" id="steer-dir">CENTER</span>
+              </div>
+            </div>
+            <div class="wheel-container">
+              <!-- ステアリングSVG（3本スポーク＋黄色トップマーカー） -->
+              <svg class="wheel-svg" id="wheel-svg" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="43" fill="none" stroke="#2a2e38" stroke-width="7" />
+                <circle cx="50" cy="50" r="43" fill="none" stroke="#1c1f26" stroke-width="3" />
+                <path d="M 50 7 A 43 43 0 0 1 50 7" stroke="#ffb300" stroke-width="7" stroke-linecap="round" fill="none" />
+                <!-- スポーク -->
+                <path d="M 12 50 L 32 50 M 68 50 L 88 50 M 50 65 L 50 88" stroke="#1c1f26" stroke-width="5" stroke-linecap="round" />
+                <!-- センターボス -->
+                <circle cx="50" cy="50" r="10" fill="#15181d" stroke="#2a2e38" stroke-width="2" />
+                <circle cx="50" cy="50" r="3" fill="#333" />
+                <!-- トップセンターマーカー（黄色） -->
+                <path d="M 45 7 L 55 7" stroke="#ffcc00" stroke-width="3" />
+              </svg>
+            </div>
+            <div class="steer-gauge">
+              <div class="gauge-arc">
+                <div class="gauge-center"></div>
+                <div class="gauge-dot" id="steer-dot" style="left: 50%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下段：SPEED & WATER TEMP -->
+        <div class="bottom-row">
+          <div class="metric-box">
+            <span class="metric-label">SPEED</span>
+            <div class="metric-num-wrap">
+              <span class="metric-val" id="speed-val">0</span>
+              <span class="metric-unit">km/h</span>
+            </div>
+            <div class="metric-bar">
+              <div class="metric-bar-fill" id="speed-bar" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">WATER TEMP</span>
+            <div class="metric-num-wrap">
+              <span class="metric-val" id="water-val">--</span>
+              <span class="metric-unit">°C</span>
+            </div>
+            <div class="metric-bar">
+              <div class="metric-bar-fill" id="water-bar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="btnDemo" type="button"
-        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs sm:text-sm font-bold border border-slate-700 transition">
-        DEMO
-      </button>
-      <button id="btnBle" type="button"
-        class="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-cyan-500/20 transition">
-        BLE接続
-      </button>
-    </div>
-  </header>
-
-  <!-- メインHUDエリア：横画面では左半分＝タイム系／右半分＝ペダル＆ステアリング、縦画面では上下2段 -->
-  <main class="flex-1 min-h-0 grid grid-cols-1 grid-rows-[1.15fr_1fr] sm:grid-cols-2 sm:grid-rows-1 landscape:grid-cols-2 landscape:grid-rows-1 gap-2 sm:gap-3">
-
-    <!-- 左半分：タイム（特大）＋ ベストタイム / ベストΔ / スピード -->
-    <section class="grid grid-rows-[1.35fr_0.95fr_0.65fr] gap-2 sm:gap-3 min-h-0">
-
-      <!-- 1. 現在タイム（左半分の主役・最大表示） -->
-      <div id="timeCard" class="bg-[#101520] border border-slate-800/90 rounded-2xl px-4 py-2 sm:px-5 sm:py-3 flex flex-col justify-between min-h-0">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] sm:text-xs font-bold tracking-[0.18em] text-slate-400 uppercase">LAP TIME</span>
-          <span id="newBestTag" class="hidden px-2 py-0.5 rounded-md bg-purple-500/25 border border-purple-400/60 text-purple-300 text-[10px] sm:text-xs font-black tracking-wider">
-            NEW BEST!
-          </span>
-        </div>
-        <div id="timeVal" class="tabular font-black text-white leading-none tracking-tight text-center my-auto text-[clamp(2.4rem,min(9.2vw,16dvh),5.6rem)]">
-          0:00.00
-        </div>
-        <div class="h-0.5"></div>
-      </div>
-
-      <!-- 2. ベストタイム & 3. ベストΔ（左・中段に横並び） -->
-      <div class="grid grid-cols-2 gap-2 sm:gap-3 min-h-0">
-
-        <!-- 2. ベストタイム -->
-        <div class="bg-[#101520] border border-slate-800/90 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 flex flex-col justify-between min-h-0">
-          <span class="text-[10px] sm:text-xs font-bold tracking-[0.16em] text-purple-400 uppercase">BEST TIME</span>
-          <div id="bestVal" class="tabular font-black text-purple-300 leading-none text-center my-auto text-[clamp(1.25rem,min(4.2vw,8.5dvh),2.7rem)]">
-            --:--.--
-          </div>
-          <div class="text-[10px] sm:text-xs text-slate-500 font-semibold text-right tabular truncate">
-            LAST <span id="lastVal" class="text-slate-400">--:--.--</span>
-          </div>
-        </div>
-
-        <!-- 3. ベストΔ（タイム差＋視覚バー） -->
-        <div id="deltaCard" class="bg-[#101520] border border-slate-800/90 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 flex flex-col justify-between min-h-0">
-          <span class="text-[10px] sm:text-xs font-bold tracking-[0.16em] text-slate-400 uppercase">BEST Δ</span>
-          <div id="deltaVal" class="tabular font-black text-slate-500 leading-none text-center my-auto text-[clamp(1.35rem,min(4.8vw,9dvh),3rem)]">
-            ---
-          </div>
-          <!-- 中央0基準のΔバー（左=緑で速い / 右=赤で遅い） -->
-          <div class="relative w-full h-2 sm:h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-            <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-500/80 z-10 -translate-x-1/2"></div>
-            <div id="deltaBar" class="smooth-bar absolute top-0 bottom-0 bg-emerald-400 rounded-full" style="left:50%; width:0%;"></div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- 4. スピード（左・下段の横長カード） -->
-      <div class="bg-[#101520] border border-slate-800/90 rounded-2xl px-4 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between min-h-0">
-        <span class="text-[11px] sm:text-xs font-bold tracking-[0.18em] text-slate-400 uppercase">SPEED</span>
-        <div class="flex items-baseline gap-1.5 sm:gap-2">
-          <div id="speedVal" class="tabular font-black text-white leading-none text-[clamp(1.8rem,min(6vw,11dvh),3.6rem)]">
-            0
-          </div>
-          <span class="text-xs sm:text-sm font-bold text-slate-400 tracking-widest">km/h</span>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- 右半分：ペダル操作 ＆ ステアリング操作（縦いっぱいを使って大きく表示） -->
-    <section class="grid grid-cols-2 gap-2 sm:gap-3 min-h-0">
-
-      <!-- 5. ペダル操作（ブレーキ赤・アクセル緑の縦フルバー） -->
-      <div class="bg-[#101520] border border-slate-800/90 rounded-2xl px-3 py-2 sm:px-4 sm:py-3 flex flex-col justify-between min-h-0">
-        <span class="text-[11px] sm:text-xs font-bold tracking-[0.16em] text-slate-400 uppercase">PEDALS</span>
-
-        <div class="flex-1 min-h-0 grid grid-cols-2 gap-2.5 sm:gap-4 pt-2">
-          <!-- ブレーキ -->
-          <div class="flex flex-col items-center min-h-0">
-            <div class="flex-1 w-full max-w-[68px] bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex items-end p-0.5 sm:p-1">
-              <div id="brkBar" class="smooth-bar w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-lg" style="height:0%;"></div>
-            </div>
-            <div class="mt-1.5 text-center leading-tight">
-              <div id="brkVal" class="tabular text-sm sm:text-lg font-black text-rose-400">0%</div>
-              <div class="text-[10px] sm:text-xs font-bold text-slate-500 tracking-wider">BRK</div>
-            </div>
-          </div>
-
-          <!-- アクセル -->
-          <div class="flex flex-col items-center min-h-0">
-            <div class="flex-1 w-full max-w-[68px] bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex items-end p-0.5 sm:p-1">
-              <div id="thrBar" class="smooth-bar w-full bg-gradient-to-t from-emerald-600 to-emerald-400 rounded-lg" style="height:0%;"></div>
-            </div>
-            <div class="mt-1.5 text-center leading-tight">
-              <div id="thrVal" class="tabular text-sm sm:text-lg font-black text-emerald-400">0%</div>
-              <div class="text-[10px] sm:text-xs font-bold text-slate-500 tracking-wider">THR</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 6. ステアリング操作（大きく回転するホイール＋舵角バー＋数値 / タップで左右反転可能） -->
-      <div id="steerCard" title="タップでステアリング左右反転を切替"
-        class="bg-[#101520] border border-slate-800/90 rounded-2xl px-3 py-2 sm:px-4 sm:py-3 flex flex-col justify-between min-h-0 cursor-pointer active:border-cyan-500/60 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] sm:text-xs font-bold tracking-[0.16em] text-slate-400 uppercase">STEER</span>
-          <span id="steerInvTag" class="hidden text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">INV</span>
-        </div>
-
-        <!-- リアルタイム回転SVGステアリングホイール -->
-        <div class="flex-1 min-h-0 flex items-center justify-center py-2">
-          <svg id="steerSvg" viewBox="0 0 120 120" class="w-full h-full max-w-[175px] max-h-[175px] smooth-wheel">
-            <!-- 外周リム -->
-            <circle cx="60" cy="60" r="46" fill="none" stroke="#334155" stroke-width="11" />
-            <!-- トップセンターマーカー（視認性重視のイエロー） -->
-            <path d="M 55 14.5 A 46 46 0 0 1 65 14.5" fill="none" stroke="#facc15" stroke-width="11" stroke-linecap="butt" />
-            <!-- 3本スポーク -->
-            <line x1="18" y1="60" x2="102" y2="60" stroke="#475569" stroke-width="9" stroke-linecap="round" />
-            <line x1="60" y1="60" x2="60" y2="103" stroke="#475569" stroke-width="9" stroke-linecap="round" />
-            <!-- センターボス -->
-            <circle cx="60" cy="60" r="13" fill="#0f172a" stroke="#00d4ff" stroke-width="3" />
-          </svg>
-        </div>
-
-        <!-- 舵角テキスト＋左右バランスバー -->
-        <div class="flex flex-col gap-1.5">
-          <div id="steerVal" class="tabular text-center text-sm sm:text-xl font-black text-cyan-300 leading-none">
-            0°
-          </div>
-          <div class="relative w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-            <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-500/80 z-10 -translate-x-1/2"></div>
-            <div id="steerBar" class="smooth-bar absolute top-0 bottom-0 bg-cyan-400 rounded-full" style="left:50%; width:0%;"></div>
-          </div>
-        </div>
-      </div>
-
-    </section>
-  </main>
-
-  <!-- トースト通知（alert()は一切使わずメッセージ表示） -->
-  <div id="toast"
-    class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900/95 border border-slate-700 text-slate-100 text-xs sm:text-sm font-bold shadow-2xl opacity-0 transition-opacity duration-200 z-50 whitespace-nowrap max-w-[92vw] truncate">
   </div>
 
   <script>
-    (() => {
-      "use strict";
+    // 定数・状態
+    const BLE_CONFIG = {
+      SERVICE_UUID: "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+      CHAR_UUID: "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+      NAME_PREFIX: "momo2DL-"
+    };
 
-      // =========================================================
-      // 1. BLE設定（momo2DL.ino と完全一致）
-      // =========================================================
-      const BLE_CONFIG = {
-        NAME_PREFIX: "momo2DL",
-        SERVICE_UUID: "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
-        CHAR_UUID: "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+    let bleDevice = null;
+    let bleChar = null;
+    let isDemo = false;
+    let demoInterval = null;
+    let steerInvert = false;
+
+    const el = {
+      bleDot: document.getElementById("ble-dot"),
+      bleName: document.getElementById("ble-name"),
+      recDot: document.getElementById("rec-dot"),
+      recText: document.getElementById("rec-text"),
+      trackName: document.getElementById("track-name"),
+      lapCount: document.getElementById("lap-count"),
+      clock: document.getElementById("clock"),
+      btnDemo: document.getElementById("btn-demo"),
+      btnBle: document.getElementById("btn-ble"),
+      lapTime: document.getElementById("lap-time"),
+      bestTime: document.getElementById("best-time"),
+      lastTime: document.getElementById("last-time"),
+      deltaVal: document.getElementById("delta-val"),
+      deltaBar: document.getElementById("delta-bar"),
+      brkNum: document.getElementById("brk-num"),
+      brkFill: document.getElementById("brk-fill"),
+      thrNum: document.getElementById("thr-num"),
+      thrFill: document.getElementById("thr-fill"),
+      steerVal: document.getElementById("steer-val"),
+      steerDir: document.getElementById("steer-dir"),
+      wheel: document.getElementById("wheel-svg"),
+      steerDot: document.getElementById("steer-dot"),
+      steerBox: document.getElementById("steer-box"),
+      speedVal: document.getElementById("speed-val"),
+      speedBar: document.getElementById("speed-bar"),
+      waterVal: document.getElementById("water-val"),
+      waterBar: document.getElementById("water-bar")
+    };
+
+    // 時計更新
+    function updateClock() {
+      const now = new Date();
+      let hrs = now.getHours();
+      const mins = String(now.getMinutes()).padStart(2, "0");
+      const ampm = hrs >= 12 ? "PM" : "AM";
+      hrs = hrs % 12 || 12;
+      el.clock.textContent = `${hrs}:${mins} ${ampm}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ステアリングタップで左右反転
+    el.steerBox.addEventListener("click", () => {
+      steerInvert = !steerInvert;
+      el.steerDir.textContent = steerInvert ? "INV" : "NORMAL";
+      setTimeout(() => el.steerDir.textContent = "", 1000);
+    });
+
+    // タイムフォーマット (ms -> m:ss.ff)
+    function formatTime(ms) {
+      if (ms <= 0 || isNaN(ms)) return "0:00.00";
+      const totalSec = ms / 1000;
+      const m = Math.floor(totalSec / 60);
+      const s = Math.floor(totalSec % 60);
+      const f = Math.floor((totalSec % 1) * 100);
+      return `${m}:${String(s).padStart(2, "0")}.${String(f).padStart(2, "0")}`;
+    }
+
+    // デルタバー生成
+    function getDeltaBarStr(deltaSec) {
+      const maxBlocks = 8;
+      const step = 0.15; // 1ブロックあたり0.15秒
+      const blocks = Math.min(maxBlocks, Math.round(Math.abs(deltaSec) / step));
+      if (deltaSec < 0) {
+        return `[◀${"I".repeat(blocks)}${" ".repeat(maxBlocks - blocks)}]`;
+      } else if (deltaSec > 0) {
+        return `[${" ".repeat(maxBlocks - blocks)}${"I".repeat(blocks)}▶]`;
+      }
+      return `[◀    |    ▶]`;
+    }
+
+    // データ更新処理
+    function updateHUD(data) {
+      el.lapTime.textContent = formatTime(data.lapTimeMs);
+      el.bestTime.textContent = formatTime(data.bestLapTimeMs);
+      el.lastTime.textContent = formatTime(data.lastLapTimeMs || 0);
+
+      const dSec = data.bestDeltaMs / 1000;
+      const dSign = dSec < 0 ? "-" : dSec > 0 ? "+" : "±";
+      el.deltaVal.textContent = `${dSign}${Math.abs(dSec).toFixed(2)}`;
+      el.deltaVal.style.color = dSec < 0 ? "var(--green)" : dSec > 0 ? "var(--red)" : "var(--text)";
+      el.deltaBar.textContent = getDeltaBarStr(dSec);
+      el.deltaBar.style.color = dSec < 0 ? "var(--green)" : dSec > 0 ? "var(--red)" : "var(--muted)";
+
+      // ペダル
+      el.brkNum.textContent = `${data.brakePct}%`;
+      el.brkFill.style.height = `${data.brakePct}%`;
+      el.thrNum.textContent = `${data.throttlePct}%`;
+      el.thrFill.style.height = `${data.throttlePct}%`;
+
+      // ステアリング
+      let sDeg = data.steerDeg;
+      if (steerInvert) sDeg = -sDeg;
+      const absDeg = Math.abs(sDeg);
+      el.steerVal.textContent = `${absDeg}°`;
+      el.steerDir.textContent = sDeg > 2 ? "RIGHT" : sDeg < -2 ? "LEFT" : "CENTER";
+      el.wheel.style.transform = `rotate(${sDeg}deg)`;
+      const dotPct = 50 + (sDeg / 120) * 50;
+      el.steerDot.style.left = `${Math.max(0, Math.min(100, dotPct))}%`;
+
+      // スピード＆水温
+      el.speedVal.textContent = Math.round(data.speedKmh);
+      el.speedBar.style.width = `${Math.min(100, (data.speedKmh / 200) * 100)}%`;
+      el.waterVal.textContent = data.waterTemp > 0 ? data.waterTemp : "--";
+      el.waterBar.style.width = `${Math.min(100, Math.max(0, ((data.waterTemp - 40) / 80) * 100))}%`;
+
+      // 周回・REC・コース名
+      el.lapCount.textContent = `LAP ${String(data.lapCount).padStart(2, "0")}`;
+      el.trackName.textContent = data.trackName ? `[ ${data.trackName} ]` : "[ TRACK -- ]";
+      if (data.recActive) {
+        el.recDot.classList.add("active");
+        el.recText.style.color = "var(--red)";
+      } else {
+        el.recDot.classList.remove("active");
+        el.recText.style.color = "var(--muted)";
+      }
+    }
+
+    // BLE受信データ解析 (50バイトパケット)
+    function onBleData(value) {
+      if (value.byteLength < 34) return;
+      const view = new DataView(value.buffer);
+      const data = {
+        timestampMs: view.getUint32(0, true),
+        speedKmh: view.getFloat32(4, true),
+        lapTimeMs: view.getFloat32(8, true),
+        bestLapTimeMs: view.getFloat32(12, true),
+        bestDeltaMs: view.getFloat32(16, true),
+        brakePct: Math.round(view.getFloat32(20, true)),
+        throttlePct: Math.round(view.getFloat32(24, true)),
+        steerDeg: view.getInt16(28, true) / 10,
+        lapCount: view.getUint8(30),
+        recActive: view.getUint8(31),
+        trackName: "",
+        waterTemp: 0,
+        lastLapTimeMs: 0
       };
 
-      const DELTA_INVALID = 0x7FFFFFFF;
-      const DELTA_BAR_RANGE_MS = 2000; // ±2.0秒でΔバーがフルスケール
-      const STEER_BAR_MAX_DEG = 180;   // ±180度で舵角バーがフルスケール（ホイール自体は実角度で回転）
-      const textDecoder = new TextDecoder("utf-8");
-
-      // =========================================================
-      // 2. DOM要素のキャッシュ
-      // =========================================================
-      const el = {
-        connDot: document.getElementById("connDot"),
-        connText: document.getElementById("connText"),
-        trackBadge: document.getElementById("trackBadge"),
-        recBadge: document.getElementById("recBadge"),
-        lapBadge: document.getElementById("lapBadge"),
-        btnDemo: document.getElementById("btnDemo"),
-        btnBle: document.getElementById("btnBle"),
-        timeCard: document.getElementById("timeCard"),
-        timeVal: document.getElementById("timeVal"),
-        newBestTag: document.getElementById("newBestTag"),
-        bestVal: document.getElementById("bestVal"),
-        lastVal: document.getElementById("lastVal"),
-        deltaVal: document.getElementById("deltaVal"),
-        deltaBar: document.getElementById("deltaBar"),
-        speedVal: document.getElementById("speedVal"),
-        brkBar: document.getElementById("brkBar"),
-        brkVal: document.getElementById("brkVal"),
-        thrBar: document.getElementById("thrBar"),
-        thrVal: document.getElementById("thrVal"),
-        steerCard: document.getElementById("steerCard"),
-        steerInvTag: document.getElementById("steerInvTag"),
-        steerSvg: document.getElementById("steerSvg"),
-        steerVal: document.getElementById("steerVal"),
-        steerBar: document.getElementById("steerBar"),
-        toast: document.getElementById("toast")
-      };
-
-      // =========================================================
-      // 3. 状態管理
-      // =========================================================
-      let bleDevice = null;
-      let bleChar = null;
-      let wakeLock = null;
-      let demoTimer = null;
-      let toastTimer = null;
-      let prevLapFlash = false;
-
-      const state = {
-        mode: "idle", // "idle" | "ble" | "demo"
-        steerSign: loadSteerSign()
-      };
-
-      function loadSteerSign() {
-        try {
-          return localStorage.getItem("momo2dl_steer_inv") === "1" ? -1 : 1;
-        } catch (_) {
-          return 1;
-        }
+      // コース名
+      let tName = "";
+      for (let i = 0; i < 12; i++) {
+        const c = view.getUint8(32 + i);
+        if (c === 0) break;
+        tName += String.fromCharCode(c);
       }
+      data.trackName = tName.trim();
 
-      function updateSteerInvUi() {
-        el.steerInvTag.classList.toggle("hidden", state.steerSign === 1);
+      // 水温 & 前周タイム (44〜49バイト)
+      if (value.byteLength >= 45) data.waterTemp = view.getUint8(44);
+      if (value.byteLength >= 50) data.lastLapTimeMs = view.getUint32(46, true);
+
+      updateHUD(data);
+    }
+
+    // BLE接続処理
+    async function connectBle() {
+      if (!navigator.bluetooth) {
+        alert("Web Bluetooth非対応ブラウザです。Bluefy等の対応アプリで開いてください。");
+        return;
       }
-      updateSteerInvUi();
-
-      // =========================================================
-      // 4. 表示フォーマット＆UI描画
-      // =========================================================
-      function showToast(msg, durationMs = 2800) {
-        el.toast.textContent = msg;
-        el.toast.classList.remove("opacity-0");
-        el.toast.classList.add("opacity-100");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          el.toast.classList.remove("opacity-100");
-          el.toast.classList.add("opacity-0");
-        }, durationMs);
-      }
-
-      function formatLapMs(ms) {
-        if (!ms || ms <= 0 || ms > 3600000) return "--:--.--";
-        const mins = Math.floor(ms / 60000);
-        const secs = Math.floor((ms % 60000) / 1000);
-        const hun = Math.floor((ms % 1000) / 10);
-        return `${mins}:${String(secs).padStart(2, "0")}.${String(hun).padStart(2, "0")}`;
-      }
-
-      function renderTelemetry(d) {
-        // 0) GPS自動判定コース名
-        const hasTrack = Boolean(d.trackName) && d.trackName !== "UNKNOWN";
-        el.trackBadge.textContent = hasTrack ? d.trackName : "TRACK --";
-        el.trackBadge.className = hasTrack
-          ? "px-2.5 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-xs font-black tracking-wider truncate max-w-[120px] sm:max-w-[180px]"
-          : "px-2 py-0.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-slate-400 text-xs font-black tracking-wider truncate max-w-[120px] sm:max-w-[180px]";
-
-        // 1) ラップ番号 & REC状態
-        el.lapBadge.textContent = d.lapNum > 0 ? `LAP ${String(d.lapNum).padStart(2, "0")}` : "LAP --";
-        el.recBadge.classList.toggle("hidden", !d.isRec);
-        el.recBadge.classList.toggle("inline-flex", d.isRec);
-
-        // 2) 現在タイム（計測前は0:00.00）
-        el.timeVal.textContent = d.elapsedMs > 0 ? formatLapMs(d.elapsedMs) : "0:00.00";
-        el.newBestTag.classList.toggle("hidden", !(d.newBest && d.lapFlash));
-
-        // ラップ通過フラッシュのトリガー
-        if (d.lapFlash && !prevLapFlash) {
-          el.timeCard.classList.remove("flash-lap", "flash-best");
-          void el.timeCard.offsetWidth; // リフローでアニメーション再発火
-          el.timeCard.classList.add(d.newBest ? "flash-best" : "flash-lap");
-        }
-        prevLapFlash = d.lapFlash;
-
-        // 3) ベストタイム & 前回ラップ
-        el.bestVal.textContent = formatLapMs(d.bestLapMs);
-        el.lastVal.textContent = formatLapMs(d.lastLapMs);
-
-        // 4) ベストΔ
-        if (d.deltaMs === DELTA_INVALID || Math.abs(d.deltaMs) > 600000) {
-          el.deltaVal.textContent = "---";
-          el.deltaVal.className = "tabular font-black text-slate-500 leading-none text-center my-auto text-[clamp(1.35rem,min(4.8vw,9dvh),3rem)]";
-          el.deltaBar.style.left = "50%";
-          el.deltaBar.style.width = "0%";
-        } else {
-          const sec = d.deltaMs / 1000;
-          const isFaster = d.deltaMs <= 0;
-          el.deltaVal.textContent = `${sec >= 0 ? "+" : ""}${sec.toFixed(2)}`;
-          el.deltaVal.className = `tabular font-black leading-none text-center my-auto text-[clamp(1.35rem,min(4.8vw,9dvh),3rem)] ${
-            isFaster ? "text-emerald-400" : "text-rose-400"
-          }`;
-
-          const ratio = Math.min(Math.abs(d.deltaMs) / DELTA_BAR_RANGE_MS, 1) * 50;
-          el.deltaBar.className = `smooth-bar absolute top-0 bottom-0 rounded-full ${
-            isFaster ? "bg-emerald-400" : "bg-rose-500"
-          }`;
-          if (isFaster) {
-            el.deltaBar.style.left = `${50 - ratio}%`;
-            el.deltaBar.style.width = `${ratio}%`;
-          } else {
-            el.deltaBar.style.left = "50%";
-            el.deltaBar.style.width = `${ratio}%`;
-          }
-        }
-
-        // 5) スピード
-        el.speedVal.textContent = Math.round(d.speedKmh);
-
-        // 6) ペダル操作（ブレーキ・アクセル）
-        const brk = Math.max(0, Math.min(100, Math.round(d.brake)));
-        const thr = Math.max(0, Math.min(100, Math.round(d.throttle)));
-        el.brkBar.style.height = `${brk}%`;
-        el.brkVal.textContent = `${brk}%`;
-        el.thrBar.style.height = `${thr}%`;
-        el.thrVal.textContent = `${thr}%`;
-
-        // 7) ステアリング操作（左右反転設定を反映）
-        const steer = d.steerDeg * state.steerSign;
-        const absSteer = Math.round(Math.abs(steer));
-        el.steerSvg.style.transform = `rotate(${steer.toFixed(1)}deg)`;
-        if (absSteer < 2) {
-          el.steerVal.textContent = "0°";
-        } else {
-          el.steerVal.textContent = `${steer > 0 ? "R" : "L"} ${absSteer}°`;
-        }
-
-        const steerRatio = Math.min(Math.abs(steer) / STEER_BAR_MAX_DEG, 1) * 50;
-        if (steer >= 0) {
-          el.steerBar.style.left = "50%";
-          el.steerBar.style.width = `${steerRatio}%`;
-        } else {
-          el.steerBar.style.left = `${50 - steerRatio}%`;
-          el.steerBar.style.width = `${steerRatio}%`;
-        }
-      }
-
-      function resetDisplay() {
-        prevLapFlash = false;
-        renderTelemetry({
-          trackName: "",
-          elapsedMs: 0,
-          lastLapMs: 0,
-          bestLapMs: 0,
-          deltaMs: DELTA_INVALID,
-          lapNum: 0,
-          speedKmh: 0,
-          throttle: 0,
-          brake: 0,
-          steerDeg: 0,
-          isRec: false,
-          newBest: false,
-          lapFlash: false
+      stopDemo();
+      try {
+        el.btnBle.textContent = "接続中...";
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [
+            { services: [BLE_CONFIG.SERVICE_UUID] },
+            { namePrefix: BLE_CONFIG.NAME_PREFIX }
+          ],
+          optionalServices: [BLE_CONFIG.SERVICE_UUID]
         });
+
+        bleDevice.addEventListener("gattserverdisconnected", onBleDisconnected);
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(BLE_CONFIG.SERVICE_UUID);
+        bleChar = await service.getCharacteristic(BLE_CONFIG.CHAR_UUID);
+
+        bleChar.addEventListener("characteristicvaluechanged", (e) => onBleData(e.target.value));
+        await bleChar.startNotifications();
+
+        el.bleDot.classList.add("connected");
+        el.bleName.textContent = `● BLE: ${bleDevice.name || "momo2DL"}`;
+        el.btnBle.textContent = "切断";
+        el.btnBle.className = "btn danger";
+      } catch (err) {
+        console.error(err);
+        resetState();
       }
+    }
 
-      function setConnectionUi(mode, label) {
-        state.mode = mode;
-        el.connText.textContent = label;
+    function disconnectBle() {
+      if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+      resetState();
+    }
 
-        if (mode === "ble") {
-          el.connDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0";
-          el.btnBle.textContent = "切断";
-          el.btnBle.className = "px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-95 text-white text-xs sm:text-sm font-black transition";
-          el.btnDemo.textContent = "DEMO";
-        } else if (mode === "demo") {
-          el.connDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
-          el.btnBle.textContent = "BLE接続";
-          el.btnBle.className = "px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-cyan-500/20 transition";
-          el.btnDemo.textContent = "STOP";
-        } else {
-          el.connDot.className = "w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0";
-          el.btnBle.textContent = "BLE接続";
-          el.btnBle.className = "px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-cyan-500/20 transition";
-          el.btnDemo.textContent = "DEMO";
-        }
-      }
+    function onBleDisconnected() { resetState(); }
 
-      // =========================================================
-      // 5. 画面スリープ防止（Wake Lock API）
-      // =========================================================
-      async function acquireWakeLock() {
-        try {
-          if ("wakeLock" in navigator && !wakeLock) {
-            wakeLock = await navigator.wakeLock.request("screen");
-            wakeLock.addEventListener("release", () => { wakeLock = null; });
-          }
-        } catch (_) {
-          // Bluefyなど未対応環境では無視
-        }
-      }
+    function resetState() {
+      bleDevice = null; bleChar = null;
+      el.bleDot.classList.remove("connected");
+      el.bleName.textContent = "● BLE: DISCONNECTED";
+      el.btnBle.textContent = "接続";
+      el.btnBle.className = "btn";
+    }
 
-      async function releaseWakeLock() {
-        try {
-          if (wakeLock) {
-            await wakeLock.release();
-            wakeLock = null;
-          }
-        } catch (_) {}
-      }
+    el.btnBle.addEventListener("click", () => {
+      if (bleDevice) disconnectBle(); else connectBle();
+    });
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && state.mode !== "idle") {
-          acquireWakeLock();
-        }
-      });
-
-      // =========================================================
-      // 6. Web Bluetooth 受信＆パケット解析（50バイト / 旧34・32バイト互換）
-      // =========================================================
-      function onBleDataView(dv) {
-        if (!dv || dv.byteLength < 32) return;
-        const flags = dv.getUint8(30);
-        const steerDeg = dv.byteLength >= 34 ? dv.getInt16(32, true) / 10.0 : 0.0;
-
-        let trackName = "";
-        if (dv.byteLength >= 50) {
-          const rawBytes = new Uint8Array(dv.buffer, dv.byteOffset + 34, 16);
-          const zeroIdx = rawBytes.indexOf(0);
-          const validBytes = zeroIdx >= 0 ? rawBytes.subarray(0, zeroIdx) : rawBytes;
-          trackName = textDecoder.decode(validBytes).trim();
-        }
-
-        renderTelemetry({
-          trackName: trackName,
-          elapsedMs: dv.getUint32(0, true),
-          lastLapMs: dv.getUint32(4, true),
-          bestLapMs: dv.getUint32(8, true),
-          deltaMs: dv.getInt32(12, true),
-          lapNum: dv.getUint16(16, true),
-          speedKmh: dv.getUint16(20, true) / 10.0,
-          throttle: dv.getUint8(22),
-          brake: dv.getUint8(23),
-          steerDeg: steerDeg,
-          isRec: (flags & 0x01) !== 0,
-          newBest: (flags & 0x02) !== 0,
-          lapFlash: (flags & 0x04) !== 0
+    // デモモード
+    function startDemo() {
+      isDemo = true; el.btnDemo.textContent = "STOP"; el.btnDemo.className = "btn danger";
+      let t = 0;
+      demoInterval = setInterval(() => {
+        t += 0.1;
+        const lapProgress = (t % 64.28);
+        const delta = Math.sin(t * 0.1) * 0.6 - 0.2;
+        const sDeg = Math.sin(t * 0.5) * 42;
+        updateHUD({
+          timestampMs: t * 1000,
+          speedKmh: 120 + Math.sin(t * 0.3) * 35,
+          lapTimeMs: lapProgress * 1000,
+          bestLapTimeMs: 63850,
+          lastLapTimeMs: 64910,
+          bestDeltaMs: delta * 1000,
+          brakePct: Math.max(0, Math.floor(Math.sin(t * 0.8) * 50 + 40)),
+          throttlePct: Math.max(0, Math.floor(Math.cos(t * 0.5) * 60 + 40)),
+          steerDeg: sDeg,
+          lapCount: 3,
+          recActive: 1,
+          trackName: "TC2000",
+          waterTemp: 88
         });
-      }
+      }, 100);
+    }
 
-      function onBleDisconnected() {
-        bleChar = null;
-        setConnectionUi("idle", "DISCONNECTED");
-        releaseWakeLock();
-        showToast("BLE接続が切断されました");
-      }
+    function stopDemo() {
+      isDemo = false; clearInterval(demoInterval);
+      el.btnDemo.textContent = "DEMO"; el.btnDemo.className = "btn";
+    }
 
-      async function connectBle() {
-        if (!navigator.bluetooth) {
-          showToast("Web Bluetooth非対応です。iPhoneはBluefy、AndroidはChromeで開いてください。", 4500);
-          return;
-        }
-        stopDemo();
+    el.btnDemo.addEventListener("click", () => {
+      if (isDemo) stopDemo(); else startDemo();
+    });
 
-        try {
-          el.connText.textContent = "SCANNING...";
-          bleDevice = await navigator.bluetooth.requestDevice({
-            filters: [
-              { services: [BLE_CONFIG.SERVICE_UUID] },
-              { namePrefix: BLE_CONFIG.NAME_PREFIX }
-            ],
-            optionalServices: [BLE_CONFIG.SERVICE_UUID]
-          });
-
-          bleDevice.addEventListener("gattserverdisconnected", onBleDisconnected);
-          const server = await bleDevice.gatt.connect();
-          const service = await server.getPrimaryService(BLE_CONFIG.SERVICE_UUID);
-          bleChar = await service.getCharacteristic(BLE_CONFIG.CHAR_UUID);
-
-          bleChar.addEventListener("characteristicvaluechanged", (e) => {
-            onBleDataView(e.target.value);
-          });
-          await bleChar.startNotifications();
-
-          resetDisplay();
-          setConnectionUi("ble", bleDevice.name || "momo2DL");
-          await acquireWakeLock();
-          showToast(`接続完了: ${bleDevice.name || "momo2DL"}`);
-        } catch (err) {
-          setConnectionUi("idle", "IDLE");
-          if (err && err.name !== "NotFoundError") {
-            showToast(`接続エラー: ${err.message || err}`);
-          }
-        }
-      }
-
-      function disconnectBle() {
-        try {
-          if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
-            bleDevice.gatt.disconnect();
-          }
-        } catch (_) {}
-        bleDevice = null;
-        bleChar = null;
-        setConnectionUi("idle", "IDLE");
-        releaseWakeLock();
-      }
-
-      // =========================================================
-      // 7. 10Hz デモモード（実機なしで表示・視認性をテスト可能）
-      // =========================================================
-      function startDemo() {
-        disconnectBle();
-        resetDisplay();
-        setConnectionUi("demo", "DEMO (10Hz)");
-        acquireWakeLock();
-
-        let t = 0;
-        let lapNum = 3;
-        let lapStart = performance.now();
-        let bestMs = 64280;
-        let lastMs = 64910;
-        let newBest = false;
-        let flashUntil = 0;
-
-        demoTimer = setInterval(() => {
-          t += 0.1;
-          const now = performance.now();
-          let elapsed = now - lapStart;
-
-          // 約22秒ごとに仮想ラップ更新（演出確認用）
-          if (elapsed > 22000) {
-            const simLap = 63500 + Math.round(Math.sin(t) * 900);
-            lastMs = simLap;
-            if (simLap < bestMs) {
-              bestMs = simLap;
-              newBest = true;
-            } else {
-              newBest = false;
-            }
-            lapNum++;
-            lapStart = now;
-            elapsed = 0;
-            flashUntil = now + 1500;
-          }
-
-          // コーナー進入（ブレーキング＋ステア）と立ち上がり（全開）を模擬
-          const phase = t % 8.0;
-          let speed = 135;
-          let thr = 100;
-          let brk = 0;
-          let steer = 0;
-
-          if (phase < 2.5) {
-            // ストレート加速
-            speed = 110 + (phase / 2.5) * 48;
-            thr = 100;
-            brk = 0;
-            steer = Math.sin(phase * 2) * 3;
-          } else if (phase < 4.0) {
-            // ハードブレーキング＋ターンイン
-            const p = (phase - 2.5) / 1.5;
-            speed = 158 - p * 86;
-            thr = 0;
-            brk = Math.round(92 * (1 - p * 0.45));
-            steer = p * 95;
-          } else if (phase < 6.0) {
-            // コーナリング中〜立ち上がり
-            const p = (phase - 4.0) / 2.0;
-            speed = 72 + p * 38;
-            thr = Math.round(25 + p * 75);
-            brk = 0;
-            steer = (1 - p) * 115 - Math.sin(p * Math.PI) * 15;
-          } else {
-            // 左コーナーS字切り返し
-            const p = (phase - 6.0) / 2.0;
-            speed = 110 + Math.sin(p * Math.PI) * 12;
-            thr = Math.round(75 + Math.cos(p * Math.PI) * 20);
-            brk = 0;
-            steer = -Math.sin(p * Math.PI) * 78;
-          }
-
-          const deltaMs = Math.round(Math.sin(t * 0.45) * 850);
-
-          renderTelemetry({
-            trackName: "TC2000",
-            elapsedMs: Math.round(elapsed),
-            lastLapMs: lastMs,
-            bestLapMs: bestMs,
-            deltaMs: deltaMs,
-            lapNum: lapNum,
-            speedKmh: speed,
-            throttle: thr,
-            brake: brk,
-            steerDeg: steer,
-            isRec: true,
-            newBest: newBest,
-            lapFlash: now < flashUntil
-          });
-        }, 100);
-      }
-
-      function stopDemo() {
-        if (demoTimer) {
-          clearInterval(demoTimer);
-          demoTimer = null;
-        }
-        if (state.mode === "demo") {
-          setConnectionUi("idle", "IDLE");
-          releaseWakeLock();
-        }
-      }
-
-      // =========================================================
-      // 8. イベント登録
-      // =========================================================
-      el.btnBle.addEventListener("click", () => {
-        if (state.mode === "ble") {
-          disconnectBle();
-        } else {
-          connectBle();
-        }
-      });
-
-      el.btnDemo.addEventListener("click", () => {
-        if (state.mode === "demo") {
-          stopDemo();
-          resetDisplay();
-        } else {
-          startDemo();
-        }
-      });
-
-      // ステアリング枠をタップで左右反転（実車CANの極性合わせ用）
-      el.steerCard.addEventListener("click", () => {
-        state.steerSign *= -1;
-        try {
-          localStorage.setItem("momo2dl_steer_inv", state.steerSign === -1 ? "1" : "0");
-        } catch (_) {}
-        updateSteerInvUi();
-        showToast(state.steerSign === -1 ? "ステアリング表示を反転しました (INV)" : "ステアリング表示を標準に戻しました");
-      });
-
-      resetDisplay();
-
-      // =========================================================
-      // 9. PWA Service Worker 登録（オフライン起動対応）
-      // =========================================================
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js").catch((err) => {
-            console.warn("SW registration failed:", err);
-          });
-        });
-      }
-    })();
+    // PWA Service Worker
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(err => console.log("SW registration failed", err));
+    }
   </script>
 </body>
 </html>
