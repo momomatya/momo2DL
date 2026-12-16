@@ -35,25 +35,35 @@
     /* 共通パーツ */
     .status-dot { width: 8px; height: 8px; background: #555; border-radius: 50%; flex-shrink: 0; }
     .status-dot.connected { background: var(--green); }
+    .status-dot.reconnecting { background: var(--amber); animation: blink 0.8s infinite; }
+
     .rec-badge { display: flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; }
     .rec-dot { width: 8px; height: 8px; background: #444; border-radius: 50%; flex-shrink: 0; }
     .rec-dot.active { background: var(--red); animation: blink 1s infinite; }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
     .track-badge {
       background: var(--cyan-badge); color: #081018;
       padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 800;
       letter-spacing: 0.4px; white-space: nowrap;
     }
+    .wake-badge {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      color: var(--green); border: 1px solid rgba(0, 230, 118, 0.45);
+      padding: 1px 5px; border-radius: 3px; display: none; white-space: nowrap;
+    }
+    .wake-badge.active { display: inline-block; }
+
     .mono-fixed { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     .btn {
       background: #1a1f29; border: 1px solid #353f52; color: #fff;
-      padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; min-width: 50px; text-align: center;
+      padding: 4px 9px; border-radius: 4px; font-size: 11px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; min-width: 46px; text-align: center;
     }
     .btn:active { background: #262e3d; }
     .btn.danger { background: var(--red); border-color: var(--red); }
+    .btn.warn { background: #5a4208; border-color: var(--amber); color: #ffe08a; }
     .btn.ghost { background: transparent; border-color: #323a4a; color: var(--muted); }
 
     .card {
@@ -79,7 +89,7 @@
       position: fixed; inset: 0;
       display: none; flex-direction: column; width: 100%; height: 100%;
       padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) 12px;
-      gap: 10px;
+      gap: 9px;
     }
 
     @media (orientation: portrait) {
@@ -95,9 +105,9 @@
       height: 28px; font-size: 12px; font-weight: 600; gap: 8px; flex-shrink: 0;
       padding: 0 2px;
     }
-    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    .header-left { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
     .header-center { display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
     #ble-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); }
     #lap-count { width: 6.5ch; text-align: right; }
@@ -108,7 +118,6 @@
       gap: 8px; min-height: 0;
     }
 
-    /* 左側カード：LAP TIME & TELEMETRY */
     .time-card { justify-content: space-between; }
     .lap-time-section {
       flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0;
@@ -251,11 +260,22 @@
        ============================================================ */
     .res-header {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; flex-shrink: 0;
+      gap: 6px; flex-shrink: 0;
     }
-    .res-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .res-title { font-size: 14px; font-weight: 800; letter-spacing: 0.6px; white-space: nowrap; }
-    .res-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .res-title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .res-title { font-size: 13px; font-weight: 800; letter-spacing: 0.5px; white-space: nowrap; }
+    .res-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+    /* セッション切替バー */
+    .res-session-bar {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .session-select {
+      flex: 1; min-width: 0; background: var(--card-bg); color: var(--text);
+      border: 1px solid #303746; border-radius: 6px; padding: 6px 8px;
+      font-size: 12px; font-weight: 700; font-family: var(--mono);
+      outline: none;
+    }
 
     /* 上段サマリー（BEST & 仮想ベスト） */
     .res-summary-grid {
@@ -264,25 +284,24 @@
     }
     .res-stat-card {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; display: flex; flex-direction: column; gap: 4px;
+      padding: 11px 12px; display: flex; flex-direction: column; gap: 4px;
     }
     .res-stat-card.best-card { border-top: 2px solid var(--green); }
     .res-stat-card.opt-card { border-top: 2px solid var(--purple); }
     .res-stat-label {
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.6px;
+      font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.5px;
     }
     .res-stat-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
     .res-stat-val {
       font-family: var(--mono); font-variant-numeric: tabular-nums;
-      font-size: clamp(1.55rem, 6.8vw, 2.2rem); font-weight: 800; line-height: 1.1;
+      font-size: clamp(1.5rem, 6.6vw, 2.15rem); font-weight: 800; line-height: 1.1;
       letter-spacing: -1px;
     }
     .best-card .res-stat-val { color: var(--green); }
     .opt-card .res-stat-val { color: var(--purple); }
     .opt-diff { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--purple); }
 
-    /* サブサマリー帯（最高速・周回数・仮想セクター内訳） */
     .res-meta-bar {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;
@@ -301,10 +320,7 @@
     .sec-chip-k { font-size: 10px; font-weight: 700; color: var(--muted); }
     .sec-chip-v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 800; color: var(--purple); }
 
-    /* ラップ一覧カード */
-    .res-list-card {
-      flex: 1; min-height: 0; padding: 0; overflow: hidden;
-    }
+    .res-list-card { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
     .lap-table-head {
       display: grid; grid-template-columns: 54px minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
       padding: 9px 12px; border-bottom: 1px solid var(--border);
@@ -314,9 +330,7 @@
     .lap-table-head span:nth-child(3),
     .lap-table-head span:nth-child(4) { text-align: right; }
 
-    .lap-list-scroll {
-      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0;
-    }
+    .lap-list-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
     .lap-row-wrap { border-bottom: 1px solid var(--divider); }
     .lap-row-wrap.is-best { background: rgba(0, 230, 118, 0.08); border-left: 3px solid var(--green); }
     .lap-row {
@@ -325,10 +339,7 @@
     }
     .lap-row:active { background: rgba(255, 255, 255, 0.03); }
 
-    .col-lap {
-      font-family: var(--mono); font-weight: 800; font-size: 13px; color: var(--muted);
-      display: flex; align-items: center; gap: 4px;
-    }
+    .col-lap { font-family: var(--mono); font-weight: 800; font-size: 13px; color: var(--muted); }
     .is-best .col-lap { color: var(--green); }
     .col-time {
       font-family: var(--mono); font-variant-numeric: tabular-nums;
@@ -347,7 +358,6 @@
     .col-vmax.is-top-speed { color: var(--cyan); }
     .col-vmax small { font-size: 10px; color: var(--muted); font-weight: 600; margin-left: 1px; }
 
-    /* タップ展開時の各周セクター詳細 */
     .lap-sector-detail {
       display: none; grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px; padding: 0 12px 10px 12px; font-family: var(--mono); font-size: 11px;
@@ -365,9 +375,7 @@
     }
     .empty-state strong { color: var(--text); font-size: 14px; }
     .empty-state p { font-size: 12px; line-height: 1.5; }
-    .res-footer-hint {
-      text-align: center; font-size: 11px; color: var(--muted); flex-shrink: 0;
-    }
+    .res-footer-hint { text-align: center; font-size: 11px; color: var(--muted); flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -380,6 +388,7 @@
       <div class="header-left">
         <div class="status-dot" id="ble-dot"></div>
         <span id="ble-name">BLE: DISCONNECTED</span>
+        <span class="wake-badge" id="wake-badge">AWAKE</span>
       </div>
       <div class="header-center">
         <div class="rec-badge">
@@ -397,7 +406,6 @@
     </header>
 
     <div class="main-grid">
-      <!-- 左側：LAP TIME & TELEMETRY -->
       <div class="card time-card">
         <div class="card-title">LAP TIME &amp; TELEMETRY</div>
         <div class="lap-time-section">
@@ -425,7 +433,6 @@
         </div>
       </div>
 
-      <!-- 右側：左列=縦長ペダル / 右列=ステアリング＋スピード・水温 -->
       <div class="card controls-card">
         <div class="pedal-col-wrap">
           <div class="card-title">PEDALS</div>
@@ -517,13 +524,20 @@
     <div class="res-header">
       <div class="res-title-wrap">
         <div class="status-dot" id="res-ble-dot"></div>
-        <span class="res-title">SESSION RESULT</span>
+        <span class="res-title">RESULT</span>
         <span class="track-badge" id="res-track-name">[ TRACK -- ]</span>
       </div>
       <div class="res-actions">
         <button class="btn" id="res-btn-demo">DEMO</button>
-        <button class="btn ghost" id="res-btn-clear">CLEAR</button>
+        <button class="btn" id="res-btn-csv">CSV</button>
       </div>
+    </div>
+
+    <!-- セッション履歴切替・新枠・削除 -->
+    <div class="res-session-bar">
+      <select class="session-select" id="res-session-select"></select>
+      <button class="btn" id="res-btn-new">NEW</button>
+      <button class="btn ghost" id="res-btn-del">DEL</button>
     </div>
 
     <!-- BEST & 仮想ベスト -->
@@ -544,7 +558,7 @@
       </div>
     </div>
 
-    <!-- セッション最高速・周回数・仮想セクター最速 -->
+    <!-- セッション最高速・周回数 -->
     <div class="res-meta-bar">
       <div class="res-meta-item">
         <span class="res-meta-k">LAPS</span>
@@ -577,7 +591,7 @@
       <div class="lap-list-scroll" id="res-lap-list"></div>
     </div>
 
-    <div class="res-footer-hint">行をタップでS1/S2/S3内訳を表示・横画面で走行HUDへ復帰</div>
+    <div class="res-footer-hint">行タップでS1/S2/S3表示・横画面で走行HUDへ復帰</div>
   </div>
 
   <script>
@@ -586,10 +600,21 @@
       CHAR_UUID:    "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
       NAME_PREFIX:  "momo2DL-"
     };
-    const STORAGE_KEY_SESSION = "momo2dl_session_v1";
+    const STORAGE_KEY_SESSIONS = "momo2dl_sessions_v2";
+    const LEGACY_KEY_SESSION   = "momo2dl_session_v1";
+    const MAX_SAVED_SESSIONS   = 20;
 
+    // BLE接続・自動再接続状態
     let bleDevice = null;
     let bleChar = null;
+    let userDisconnected = false;
+    let reconnectTimer = null;
+    let reconnectAttempts = 0;
+    const MAX_RECONNECT_ATTEMPTS = 20; // 約60秒間リトライ
+
+    // Wake Lock（画面スリープ防止）
+    let wakeLockSentinel = null;
+
     let isDemo = false;
     let demoInterval = null;
     let steerInvert = localStorage.getItem("momo2dl_steer_inv") === "1";
@@ -598,49 +623,98 @@
     let pendingData = null;
     let rafScheduled = false;
 
-    // 実走セッション（localStorage永続化）とデモ用セッションを分離
-    let liveSession = loadSavedSession();
-    let demoSession = { trackName: "", laps: [] };
+    // セッション履歴管理（先頭が最新）
+    let liveSessions = loadSessions();
+    let selectedSessionId = liveSessions[0].id;
+    let demoSession = { id: "demo", startedAt: Date.now(), trackName: "", laps: [] };
 
-    // 進行中ラップのトラッキング（最高速 & 仮想3セクター用距離トレース）
+    // 進行中ラップトラッカー
     let tracker = createEmptyTracker();
     let openLapKeys = new Set();
+
+    function createSessionObj(trackName = "") {
+      return {
+        id: "s_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        startedAt: Date.now(),
+        trackName: trackName,
+        laps: []
+      };
+    }
+
+    function loadSessions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SESSIONS);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length > 0) return arr;
+        }
+        // 旧形式からの引き継ぎ
+        const leg = localStorage.getItem(LEGACY_KEY_SESSION);
+        if (leg) {
+          const parsed = JSON.parse(leg);
+          if (parsed && Array.isArray(parsed.laps) && parsed.laps.length > 0) {
+            const migrated = createSessionObj(parsed.trackName || "");
+            migrated.laps = parsed.laps;
+            return [migrated];
+          }
+        }
+      } catch (e) {}
+      return [createSessionObj("")];
+    }
+
+    function saveSessions() {
+      try {
+        if (liveSessions.length > MAX_SAVED_SESSIONS) {
+          liveSessions = liveSessions.slice(0, MAX_SAVED_SESSIONS);
+        }
+        localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(liveSessions));
+      } catch (e) {}
+    }
+
+    function currentLiveSession() {
+      return liveSessions[0];
+    }
+
+    function viewedSession() {
+      if (isDemo) return demoSession;
+      return liveSessions.find((s) => s.id === selectedSessionId) || liveSessions[0];
+    }
+
+    function startNewLiveSession(trackName = "") {
+      const cur = currentLiveSession();
+      // 現在セッションが空なら使い回し
+      if (cur && cur.laps.length === 0) {
+        if (trackName) cur.trackName = trackName;
+        cur.startedAt = Date.now();
+        selectedSessionId = cur.id;
+        saveSessions();
+        renderResults();
+        return;
+      }
+      const next = createSessionObj(trackName || (cur ? cur.trackName : ""));
+      liveSessions.unshift(next);
+      selectedSessionId = next.id;
+      openLapKeys.clear();
+      saveSessions();
+      renderResults();
+    }
 
     function createEmptyTracker() {
       return {
         lastLapCount: null,
         lastLapTimeMs: 0,
+        lastRecordedLapMs: 0,
         curLapMaxSpeed: 0,
         curLapDistM: 0,
         trace: []
       };
     }
 
-    function loadSavedSession() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_SESSION);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.laps)) return parsed;
-        }
-      } catch (e) {}
-      return { trackName: "", laps: [] };
-    }
-
-    function saveLiveSession() {
-      try {
-        localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(liveSession));
-      } catch (e) {}
-    }
-
-    function activeSession() {
-      return isDemo ? demoSession : liveSession;
-    }
-
     const el = {
       bleDot:        document.getElementById("ble-dot"),
       resBleDot:     document.getElementById("res-ble-dot"),
       bleName:       document.getElementById("ble-name"),
+      wakeBadge:     document.getElementById("wake-badge"),
       recDot:        document.getElementById("rec-dot"),
       recText:       document.getElementById("rec-text"),
       trackName:     document.getElementById("track-name"),
@@ -648,7 +722,10 @@
       clock:         document.getElementById("clock"),
       btnDemo:       document.getElementById("btn-demo"),
       resBtnDemo:    document.getElementById("res-btn-demo"),
-      resBtnClear:   document.getElementById("res-btn-clear"),
+      resBtnCsv:     document.getElementById("res-btn-csv"),
+      resBtnNew:     document.getElementById("res-btn-new"),
+      resBtnDel:     document.getElementById("res-btn-del"),
+      resSelect:     document.getElementById("res-session-select"),
       btnBle:        document.getElementById("btn-ble"),
       lapTime:       document.getElementById("lap-time"),
       bestTime:      document.getElementById("best-time"),
@@ -681,7 +758,40 @@
       resLapList:    document.getElementById("res-lap-list")
     };
 
-    // 固定16セグメントのデルタバーを初期化
+    // ============================================================
+    // 画面スリープ防止（Wake Lock API）
+    // ============================================================
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        if (wakeLockSentinel && !wakeLockSentinel.released) return;
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        el.wakeBadge.classList.add("active");
+        wakeLockSentinel.addEventListener("release", () => {
+          el.wakeBadge.classList.remove("active");
+        });
+      } catch (e) {
+        // 権限や非対応ブラウザ時は静かに無視
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (e) {}
+        wakeLockSentinel = null;
+      }
+      el.wakeBadge.classList.remove("active");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && (bleDevice || isDemo)) {
+        requestWakeLock();
+      }
+    });
+
+    // ============================================================
+    // 固定16セグメント デルタバー初期化
+    // ============================================================
     const leftSegs = [];
     const rightSegs = [];
     for (let i = 0; i < 8; i++) {
@@ -733,7 +843,6 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    // フォーマット関数
     function formatTime(ms) {
       if (!ms || ms <= 0 || isNaN(ms)) return "0:00.00";
       const totalSec = ms / 1000;
@@ -748,7 +857,17 @@
       return (ms / 1000).toFixed(2);
     }
 
-    // トレースから指定距離の通過時刻を線形補間
+    function formatSessionLabel(sess, index) {
+      const d = new Date(sess.startedAt || Date.now());
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      const trk = sess.trackName || "TRACK --";
+      const tag = index === 0 ? "最新" : `#${liveSessions.length - index}`;
+      return `[${tag}] ${mm}/${dd} ${hh}:${mi} ${trk} (${sess.laps.length}L)`;
+    }
+
     function interpolateTimeAtDist(trace, targetDist) {
       if (!trace || trace.length < 2) return null;
       for (let i = 1; i < trace.length; i++) {
@@ -764,11 +883,12 @@
       return trace[trace.length - 1].t;
     }
 
-    // 1周分のトラッキング＆ラップ確定記録
+    // 1周分のトラッキング＆ラップ確定記録（自動新セッション切替・切断復帰補完対応）
     function recordTelemetryForSession(data) {
-      const sess = activeSession();
+      const sess = isDemo ? demoSession : currentLiveSession();
       if (data.trackName) sess.trackName = data.trackName;
 
+      // 初回パケット
       if (tracker.lastLapCount === null) {
         tracker.lastLapCount = data.lapCount;
         tracker.lastLapTimeMs = data.lapTimeMs;
@@ -776,13 +896,27 @@
         return;
       }
 
+      // 周回が戻った場合（M5側で BtnC長押しセッションリセットや電源再投入）
+      if (data.lapCount < tracker.lastLapCount) {
+        if (!isDemo && sess.laps.length > 0) {
+          startNewLiveSession(data.trackName || sess.trackName);
+        }
+        tracker = createEmptyTracker();
+        tracker.lastLapCount = data.lapCount;
+        tracker.lastLapTimeMs = data.lapTimeMs;
+        return;
+      }
+
+      // 周回完了を検知（lapCountが増えた瞬間、一時切断後のジャンプも含む）
       if (data.lapCount > tracker.lastLapCount) {
-        const completedLapNo = tracker.lastLapCount;
+        const jumped = data.lapCount - tracker.lastLapCount;
+        const completedLapNo = data.lapCount - 1;
         const lapMs = Math.round(data.lastLapTimeMs || 0);
 
-        if (completedLapNo >= 1 && lapMs >= 15000) {
+        if (completedLapNo >= 1 && lapMs >= 15000 && lapMs !== tracker.lastRecordedLapMs) {
           let sectors = null;
-          if (tracker.curLapDistM >= 150 && tracker.trace.length >= 10) {
+          // 連続受信できた通常周回のみ仮想3セクターを算出
+          if (jumped === 1 && tracker.curLapDistM >= 150 && tracker.trace.length >= 10) {
             const t1 = interpolateTimeAtDist(tracker.trace, tracker.curLapDistM / 3);
             const t2 = interpolateTimeAtDist(tracker.trace, (tracker.curLapDistM * 2) / 3);
             if (t1 && t2 && t2 > t1 && lapMs > t2) {
@@ -796,11 +930,15 @@
           sess.laps.push({
             lap: completedLapNo,
             timeMs: lapMs,
-            maxSpeed: Math.round(tracker.curLapMaxSpeed),
+            maxSpeed: jumped === 1 ? Math.round(tracker.curLapMaxSpeed) : 0,
             sectors: sectors
           });
+          tracker.lastRecordedLapMs = lapMs;
 
-          if (!isDemo) saveLiveSession();
+          if (!isDemo) {
+            selectedSessionId = sess.id;
+            saveSessions();
+          }
           renderResults();
         }
 
@@ -812,13 +950,7 @@
         return;
       }
 
-      if (data.lapCount < tracker.lastLapCount) {
-        tracker = createEmptyTracker();
-        tracker.lastLapCount = data.lapCount;
-        tracker.lastLapTimeMs = data.lapTimeMs;
-        return;
-      }
-
+      // 走行中の距離積算＆最高速更新
       if (data.speedKmh > tracker.curLapMaxSpeed) {
         tracker.curLapMaxSpeed = data.speedKmh;
       }
@@ -833,9 +965,24 @@
       tracker.lastLapTimeMs = data.lapTimeMs;
     }
 
+    // セッション選択ドロップダウン更新
+    function syncSessionSelector() {
+      if (isDemo) {
+        el.resSelect.innerHTML = `<option value="demo">[DEMO] ${demoSession.trackName || "TC2000"} (${demoSession.laps.length}L)</option>`;
+        el.resSelect.disabled = true;
+        return;
+      }
+      el.resSelect.disabled = false;
+      el.resSelect.innerHTML = liveSessions
+        .map((s, idx) => `<option value="${s.id}">${formatSessionLabel(s, idx)}</option>`)
+        .join("");
+      el.resSelect.value = selectedSessionId;
+    }
+
     // 縦画面リザルト描画
     function renderResults() {
-      const sess = activeSession();
+      syncSessionSelector();
+      const sess = viewedSession();
       const laps = sess.laps;
 
       el.resTrackName.textContent = sess.trackName ? `[ ${sess.trackName} ]` : "[ TRACK -- ]";
@@ -881,7 +1028,7 @@
 
       el.resBestLap.textContent = `LAP ${String(bestLapObj.lap).padStart(2, "0")}`;
       el.resBestTime.textContent = formatTime(bestLapObj.timeMs);
-      el.resTopSpeed.textContent = `${topSpeed} km/h`;
+      el.resTopSpeed.textContent = topSpeed > 0 ? `${topSpeed} km/h` : "-- km/h";
 
       if (optMs) {
         el.resOptTime.textContent = formatTime(optMs);
@@ -900,12 +1047,13 @@
 
       let html = "";
       laps.forEach((item, idx) => {
-        const key = `${isDemo ? "d" : "l"}_${idx}`;
+        const key = `${sess.id}_${idx}`;
         const isBest = item === bestLapObj;
         const isTopSpd = item.maxSpeed === topSpeed && topSpeed > 0;
         const isOpen = openLapKeys.has(key);
         const diffMs = item.timeMs - bestLapObj.timeMs;
         const diffText = isBest ? "BEST" : `+${(diffMs / 1000).toFixed(2)}`;
+        const vmaxHtml = item.maxSpeed > 0 ? `${item.maxSpeed}<small>km/h</small>` : `--`;
 
         let secHtml = "";
         if (item.sectors && item.sectors.length === 3) {
@@ -929,7 +1077,7 @@
               <span class="col-lap">L${String(item.lap).padStart(2, "0")}</span>
               <span class="col-time">${formatTime(item.timeMs)}</span>
               <span class="col-diff">${diffText}</span>
-              <span class="col-vmax ${isTopSpd ? "is-top-speed" : ""}">${item.maxSpeed}<small>km/h</small></span>
+              <span class="col-vmax ${isTopSpd ? "is-top-speed" : ""}">${vmaxHtml}</span>
             </div>
             ${secHtml}
           </div>`;
@@ -938,7 +1086,64 @@
       el.resLapList.innerHTML = html;
     }
 
-    // ラップ行タップでセクター詳細を開閉
+    // リザルト画面イベント
+    el.resSelect.addEventListener("change", () => {
+      selectedSessionId = el.resSelect.value;
+      openLapKeys.clear();
+      renderResults();
+    });
+
+    el.resBtnNew.addEventListener("click", () => {
+      if (isDemo) return;
+      startNewLiveSession();
+    });
+
+    el.resBtnDel.addEventListener("click", () => {
+      if (isDemo) {
+        demoSession.laps = [];
+        renderResults();
+        return;
+      }
+      const sess = viewedSession();
+      if (sess.laps.length === 0 && liveSessions.length <= 1) return;
+      if (!confirm("このセッションのリザルトを削除しますか？")) return;
+      liveSessions = liveSessions.filter((s) => s.id !== sess.id);
+      if (liveSessions.length === 0) liveSessions.push(createSessionObj(""));
+      selectedSessionId = liveSessions[0].id;
+      openLapKeys.clear();
+      saveSessions();
+      renderResults();
+    });
+
+    el.resBtnCsv.addEventListener("click", () => {
+      const sess = viewedSession();
+      if (!sess.laps.length) {
+        alert("書き出すラップデータがありません。");
+        return;
+      }
+      const bestMs = Math.min(...sess.laps.map((l) => l.timeMs));
+      const lines = ["lap,lap_time,lap_ms,diff_sec,vmax_kmh,s1_sec,s2_sec,s3_sec"];
+      for (const l of sess.laps) {
+        const diff = ((l.timeMs - bestMs) / 1000).toFixed(2);
+        const s1 = l.sectors ? (l.sectors[0] / 1000).toFixed(2) : "";
+        const s2 = l.sectors ? (l.sectors[1] / 1000).toFixed(2) : "";
+        const s3 = l.sectors ? (l.sectors[2] / 1000).toFixed(2) : "";
+        lines.push(`${l.lap},${formatTime(l.timeMs)},${l.timeMs},${diff},${l.maxSpeed || ""},${s1},${s2},${s3}`);
+      }
+      const d = new Date(sess.startedAt || Date.now());
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
+      const trk = (sess.trackName || "TRACK").replace(/[^A-Za-z0-9_-]/g, "");
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `momo2DL_${trk}_${stamp}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
     el.resLapList.addEventListener("click", (e) => {
       const wrap = e.target.closest(".lap-row-wrap");
       if (!wrap) return;
@@ -952,23 +1157,9 @@
       }
     });
 
-    // CLEARボタン
-    el.resBtnClear.addEventListener("click", () => {
-      if (isDemo) {
-        demoSession.laps = [];
-        renderResults();
-        return;
-      }
-      if (liveSession.laps.length === 0) return;
-      if (confirm("記録されているセッションリザルトをクリアしますか？")) {
-        liveSession = { trackName: liveSession.trackName, laps: [] };
-        saveLiveSession();
-        openLapKeys.clear();
-        renderResults();
-      }
-    });
-
-    // 画面更新をrAFにまとめる
+    // ============================================================
+    // 横画面HUD更新
+    // ============================================================
     function scheduleHUD(data) {
       recordTelemetryForSession(data);
       pendingData = data;
@@ -981,7 +1172,6 @@
       }
     }
 
-    // 横画面HUD更新
     function updateHUD(data) {
       el.lapTime.textContent  = formatTime(data.lapTimeMs);
       el.bestTime.textContent = formatTime(data.bestLapTimeMs);
@@ -1034,7 +1224,9 @@
       }
     }
 
-    // BLE 50バイトパケット解析
+    // ============================================================
+    // BLE 50バイトパケット解析・接続・自動再接続
+    // ============================================================
     function onBleData(value) {
       if (value.byteLength < 34) return;
       const view = new DataView(value.buffer, value.byteOffset, value.byteLength);
@@ -1068,16 +1260,85 @@
       scheduleHUD(data);
     }
 
-    // BLE接続
+    function setBleUiState(mode, labelText) {
+      el.bleDot.className = "status-dot" + (mode === "connected" ? " connected" : mode === "reconnecting" ? " reconnecting" : "");
+      el.resBleDot.className = el.bleDot.className;
+      el.bleName.textContent = labelText;
+      if (mode === "connected") {
+        el.btnBle.textContent = "切断";
+        el.btnBle.className = "btn danger";
+      } else if (mode === "reconnecting") {
+        el.btnBle.textContent = "中止";
+        el.btnBle.className = "btn warn";
+      } else {
+        el.btnBle.textContent = "接続";
+        el.btnBle.className = "btn";
+      }
+    }
+
+    function clearReconnectTimer() {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    }
+
+    async function attachGattAndSubscribe(device) {
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(BLE_CONFIG.SERVICE_UUID);
+      bleChar = await service.getCharacteristic(BLE_CONFIG.CHAR_UUID);
+      bleChar.addEventListener("characteristicvaluechanged", (e) => onBleData(e.target.value));
+      await bleChar.startNotifications();
+
+      reconnectAttempts = 0;
+      clearReconnectTimer();
+      setBleUiState("connected", `BLE: ${device.name || "momo2DL"}`);
+      requestWakeLock();
+    }
+
+    function onGattDisconnected() {
+      bleChar = null;
+      if (userDisconnected || !bleDevice) {
+        resetBleState();
+        return;
+      }
+      // 意図しない切断時は自動再接続を開始
+      scheduleReconnect();
+    }
+
+    function scheduleReconnect() {
+      clearReconnectTimer();
+      if (userDisconnected || !bleDevice) {
+        resetBleState();
+        return;
+      }
+      if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+        resetBleState();
+        return;
+      }
+      reconnectAttempts++;
+      setBleUiState("reconnecting", `BLE: RECONNECT (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+      reconnectTimer = setTimeout(async () => {
+        if (userDisconnected || !bleDevice) return;
+        try {
+          await attachGattAndSubscribe(bleDevice);
+        } catch (err) {
+          scheduleReconnect();
+        }
+      }, 3000);
+    }
+
     async function connectBle() {
       if (!navigator.bluetooth) {
         alert("Web Bluetooth非対応ブラウザです。iPhoneはBluefy、AndroidはChromeで開いてね。");
         return;
       }
       stopDemo();
+      userDisconnected = false;
+      clearReconnectTimer();
       try {
         el.btnBle.textContent = "接続中...";
-        bleDevice = await navigator.bluetooth.requestDevice({
+        const device = await navigator.bluetooth.requestDevice({
           filters: [
             { services: [BLE_CONFIG.SERVICE_UUID] },
             { namePrefix: BLE_CONFIG.NAME_PREFIX }
@@ -1085,47 +1346,45 @@
           optionalServices: [BLE_CONFIG.SERVICE_UUID]
         });
 
-        bleDevice.addEventListener("gattserverdisconnected", resetState);
-        const server = await bleDevice.gatt.connect();
-        const service = await server.getPrimaryService(BLE_CONFIG.SERVICE_UUID);
-        bleChar = await service.getCharacteristic(BLE_CONFIG.CHAR_UUID);
-
-        bleChar.addEventListener("characteristicvaluechanged", (e) => onBleData(e.target.value));
-        await bleChar.startNotifications();
-
+        bleDevice = device;
+        bleDevice.addEventListener("gattserverdisconnected", onGattDisconnected);
         tracker = createEmptyTracker();
-        el.bleDot.classList.add("connected");
-        el.resBleDot.classList.add("connected");
-        el.bleName.textContent = `BLE: ${bleDevice.name || "momo2DL"}`;
-        el.btnBle.textContent = "切断";
-        el.btnBle.className = "btn danger";
+        await attachGattAndSubscribe(bleDevice);
       } catch (err) {
         console.error(err);
-        resetState();
+        resetBleState();
       }
     }
 
     function disconnectBle() {
-      if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
-      resetState();
+      userDisconnected = true;
+      clearReconnectTimer();
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      }
+      resetBleState();
     }
 
-    function resetState() {
+    function resetBleState() {
+      clearReconnectTimer();
+      if (bleDevice) {
+        bleDevice.removeEventListener("gattserverdisconnected", onGattDisconnected);
+      }
       bleDevice = null;
       bleChar = null;
-      el.bleDot.classList.remove("connected");
-      el.resBleDot.classList.remove("connected");
-      el.bleName.textContent = "BLE: DISCONNECTED";
-      el.btnBle.textContent = "接続";
-      el.btnBle.className = "btn";
+      reconnectAttempts = 0;
+      setBleUiState("disconnected", "BLE: DISCONNECTED");
+      if (!isDemo) releaseWakeLock();
     }
 
     el.btnBle.addEventListener("click", () => {
-      if (bleDevice) disconnectBle();
+      if (bleDevice || reconnectTimer) disconnectBle();
       else connectBle();
     });
 
-    // デモボタン表示同期
+    // ============================================================
+    // デモモード（20Hz動作＋リザルト確認用サンプル5周入り）
+    // ============================================================
     function syncDemoButtons() {
       const txt = isDemo ? "STOP" : "DEMO";
       const cls = isDemo ? "btn danger" : "btn";
@@ -1135,14 +1394,16 @@
       el.resBtnDemo.className = cls;
     }
 
-    // デモモード（20Hz動作＋リザルト確認用サンプル5周入り）
     function startDemo() {
       isDemo = true;
       syncDemoButtons();
+      requestWakeLock();
       tracker = createEmptyTracker();
       openLapKeys.clear();
 
       demoSession = {
+        id: "demo",
+        startedAt: Date.now(),
         trackName: "TC2000",
         laps: [
           { lap: 1, timeMs: 65420, maxSpeed: 162, sectors: [21950, 22480, 20990] },
@@ -1198,20 +1459,18 @@
       clearInterval(demoInterval);
       tracker = createEmptyTracker();
       syncDemoButtons();
+      if (!bleDevice) releaseWakeLock();
       renderResults();
     }
 
     el.btnDemo.addEventListener("click", () => { if (isDemo) stopDemo(); else startDemo(); });
     el.resBtnDemo.addEventListener("click", () => { if (isDemo) stopDemo(); else startDemo(); });
 
-    // 画面回転時にリザルトを再描画
     window.addEventListener("orientationchange", () => setTimeout(renderResults, 120));
     window.addEventListener("resize", renderResults);
 
-    // 初期描画
     renderResults();
 
-    // PWA Service Worker
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(err => console.log("SW registration failed", err));
     }
