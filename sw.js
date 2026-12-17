@@ -1,4 +1,4 @@
-const CACHE_NAME = 'momo2dl-v1';
+const CACHE_NAME = 'momo2dl-v2';
 
 // ★実際に使っているファイル名に合わせて調整してね（相対パス ./ が大事！）
 const ASSETS = [
