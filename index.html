@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f1115" />
   <title>momo2DL Lap Timer HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #0f1115;
@@ -22,13 +25,14 @@
       --red: #ff334b;
       --amber: #ffb300;
       --purple: #c084fc;
-     --mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      --mono: var(--font);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%; height: 100%; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font);
       overflow: hidden; user-select: none;
     }
 
@@ -203,34 +207,39 @@
       display: flex; justify-content: space-between; align-items: center;
       height: 16px; flex-shrink: 0;
     }
+    .steer-readout {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-top: 2px; flex-shrink: 0;
+    }
+    .steer-angle {
+      font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 800;
+      color: var(--text); min-width: 5ch; white-space: nowrap;
+    }
+    .steer-dir {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.6px; min-width: 5.5ch; text-align: right;
+    }
     .inv-badge {
-      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      font-size: 10px; font-weight: 700;
       color: var(--amber); border: 1px solid var(--amber);
       padding: 0 4px; border-radius: 3px; opacity: 0; pointer-events: none;
     }
     .inv-badge.show { opacity: 1; }
     .wheel-container {
       flex: 1; display: flex; align-items: center; justify-content: center;
-      min-height: 0; padding: 4px 0;
+      min-height: 0; padding: 2px 0;
     }
-    .wheel-svg {
-      width: min(100%, 155px); height: min(100%, 155px); max-height: 100%;
+    .wheel-img {
+      width: min(100%, 150px); height: min(100%, 150px); max-height: 100%;
+      object-fit: contain; pointer-events: none;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
       transition: transform 0.03s linear; transform-origin: center; will-change: transform;
     }
     .steer-gauge {
-      width: 100%; height: 14px; display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; margin-bottom: 6px;
+      width: 100%; height: 22px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-bottom: 2px;
     }
-    .gauge-arc { width: 78%; height: 3px; background: #363e4d; border-radius: 2px; position: relative; }
-    .gauge-center {
-      width: 2px; height: 9px; background: #6b768a;
-      position: absolute; left: 50%; top: -3px; transform: translateX(-50%);
-    }
-    .gauge-dot {
-      width: 9px; height: 9px; background: #ffffff; border-radius: 50%;
-      position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
-      transition: left 0.03s linear; will-change: left;
-    }
+    .steer-arc-svg { width: 84%; height: 22px; overflow: visible; }
 
     .bottom-row {
       display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -300,12 +309,15 @@
     .res-sectors-strip {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex-shrink: 0;
     }
+    .res-sectors-strip.sec-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
     .sec-chip {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 6px;
       padding: 6px 8px; display: flex; justify-content: space-between; align-items: baseline;
     }
+    .res-sectors-strip.sec-4 .sec-chip { padding: 6px 5px; }
     .sec-chip-k { font-size: 10px; font-weight: 700; color: var(--muted); }
     .sec-chip-v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 800; color: var(--purple); }
+    .res-sectors-strip.sec-4 .sec-chip-v { font-size: 12px; }
 
     .res-list-card { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
     .lap-table-head {
@@ -349,11 +361,13 @@
       display: none; grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px; padding: 0 12px 10px 12px; font-family: var(--mono); font-size: 11px;
     }
+    .lap-sector-detail.sec-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 10px; }
     .lap-row-wrap.open .lap-sector-detail { display: grid; }
     .lap-sec-box {
       background: #101319; border: 1px solid #222834; border-radius: 5px;
       padding: 4px 8px; display: flex; justify-content: space-between;
     }
+    .lap-sector-detail.sec-4 .lap-sec-box { padding: 4px 5px; }
     .lap-sec-box.sec-best { border-color: rgba(192, 132, 252, 0.55); color: var(--purple); }
 
     .empty-state {
@@ -441,41 +455,21 @@
               <span class="card-title">STEER</span>
               <span class="inv-badge" id="inv-badge">INV</span>
             </div>
+            <div class="steer-readout">
+              <span class="steer-angle" id="steer-angle">0°</span>
+              <span class="steer-dir" id="steer-dir">CENTER</span>
+            </div>
             <div class="wheel-container">
-              <svg class="wheel-svg" id="wheel-svg" viewBox="0 0 120 120">
-                <defs>
-                  <radialGradient id="rimGrad" cx="50%" cy="45%" r="55%">
-                    <stop offset="72%" stop-color="#2c313b"/>
-                    <stop offset="88%" stop-color="#191c22"/>
-                    <stop offset="100%" stop-color="#3a404c"/>
-                  </radialGradient>
-                  <linearGradient id="spokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#3a404c"/>
-                    <stop offset="100%" stop-color="#1b1f27"/>
-                  </linearGradient>
-                </defs>
-                <circle cx="60" cy="60" r="48" fill="none" stroke="#11141a" stroke-width="14" />
-                <circle cx="60" cy="60" r="48" fill="none" stroke="url(#rimGrad)" stroke-width="11" />
-                <circle cx="60" cy="60" r="43" fill="none" stroke="#14171d" stroke-width="1.5" />
-                <path d="M 16 56 L 44 54 L 44 66 L 16 64 Z" fill="url(#spokeGrad)" />
-                <path d="M 104 56 L 76 54 L 76 66 L 104 64 Z" fill="url(#spokeGrad)" />
-                <path d="M 52 72 L 68 72 L 64 104 L 56 104 Z" fill="url(#spokeGrad)" />
-                <circle cx="60" cy="60" r="16" fill="#232832" stroke="#3b4250" stroke-width="2" />
-                <circle cx="60" cy="60" r="10" fill="#171a21" stroke="#2d3340" stroke-width="1.5" />
-                <circle cx="60" cy="48" r="1.2" fill="#5e687a" />
-                <circle cx="70" cy="54" r="1.2" fill="#5e687a" />
-                <circle cx="70" cy="66" r="1.2" fill="#5e687a" />
-                <circle cx="60" cy="72" r="1.2" fill="#5e687a" />
-                <circle cx="50" cy="66" r="1.2" fill="#5e687a" />
-                <circle cx="50" cy="54" r="1.2" fill="#5e687a" />
-                <rect x="57" y="6" width="6" height="12" rx="1.5" fill="#ffcc00" />
-              </svg>
+              <img class="wheel-img" id="wheel-img" src="./steer.png" alt="Steering Wheel" />
             </div>
             <div class="steer-gauge">
-              <div class="gauge-arc">
-                <div class="gauge-center"></div>
-                <div class="gauge-dot" id="steer-dot"></div>
-              </div>
+              <svg class="steer-arc-svg" viewBox="0 0 160 28">
+                <path d="M 16 10 Q 80 28 144 10" fill="none" stroke="#475063" stroke-width="2" stroke-linecap="round" />
+                <line x1="14" y1="6" x2="18" y2="14" stroke="#5d687d" stroke-width="1.5" stroke-linecap="round" />
+                <line x1="80" y1="14" x2="80" y2="24" stroke="#7c879d" stroke-width="1.8" stroke-linecap="round" />
+                <line x1="146" y1="6" x2="142" y2="14" stroke="#5d687d" stroke-width="1.5" stroke-linecap="round" />
+                <circle id="steer-dot" cx="80" cy="19" r="4.5" fill="#ffffff" />
+              </svg>
             </div>
           </div>
 
@@ -554,10 +548,11 @@
       </div>
     </div>
 
-    <div class="res-sectors-strip">
+    <div class="res-sectors-strip" id="res-sectors-strip">
       <div class="sec-chip"><span class="sec-chip-k">BEST S1</span><span class="sec-chip-v" id="res-best-s1">--.--</span></div>
       <div class="sec-chip"><span class="sec-chip-k">BEST S2</span><span class="sec-chip-v" id="res-best-s2">--.--</span></div>
       <div class="sec-chip"><span class="sec-chip-k">BEST S3</span><span class="sec-chip-v" id="res-best-s3">--.--</span></div>
+      <div class="sec-chip" id="sec-chip-s4" style="display: none;"><span class="sec-chip-k">BEST S4</span><span class="sec-chip-v" id="res-best-s4">--.--</span></div>
     </div>
 
     <div class="card res-list-card">
@@ -570,7 +565,7 @@
       <div class="lap-list-scroll" id="res-lap-list"></div>
     </div>
 
-    <div class="res-footer-hint">行タップでS1/S2/S3表示・横画面で走行HUDへ復帰</div>
+    <div class="res-footer-hint">行タップでセクター表示・横画面で走行HUDへ復帰</div>
   </div>
 
   <script>
@@ -680,51 +675,56 @@
     }
 
     const el = {
-      bleDot:        document.getElementById("ble-dot"),
-      resBleDot:     document.getElementById("res-ble-dot"),
-      bleName:       document.getElementById("ble-name"),
-      wakeBadge:     document.getElementById("wake-badge"),
-      recDot:        document.getElementById("rec-dot"),
-      recText:       document.getElementById("rec-text"),
-      trackName:     document.getElementById("track-name"),
-      lapCount:      document.getElementById("lap-count"),
-      clock:         document.getElementById("clock"),
-      btnDemo:       document.getElementById("btn-demo"),
-      resBtnDemo:    document.getElementById("res-btn-demo"),
-      resBtnCsv:     document.getElementById("res-btn-csv"),
-      resBtnNew:     document.getElementById("res-btn-new"),
-      resBtnDel:     document.getElementById("res-btn-del"),
-      resSelect:     document.getElementById("res-session-select"),
-      btnBle:        document.getElementById("btn-ble"),
-      lapTime:       document.getElementById("lap-time"),
-      bestTime:      document.getElementById("best-time"),
-      lastTime:      document.getElementById("last-time"),
-      deltaVal:      document.getElementById("delta-val"),
-      deltaSegments: document.getElementById("delta-segments"),
-      brkNum:        document.getElementById("brk-num"),
-      brkFill:       document.getElementById("brk-fill"),
-      thrNum:        document.getElementById("thr-num"),
-      thrFill:       document.getElementById("thr-fill"),
-      wheel:         document.getElementById("wheel-svg"),
-      steerDot:      document.getElementById("steer-dot"),
-      steerBox:      document.getElementById("steer-box"),
-      invBadge:      document.getElementById("inv-badge"),
-      speedVal:      document.getElementById("speed-val"),
-      speedBar:      document.getElementById("speed-bar"),
-      waterVal:      document.getElementById("water-val"),
-      waterBar:      document.getElementById("water-bar"),
-      resTrackName:  document.getElementById("res-track-name"),
-      resBestLap:    document.getElementById("res-best-lap"),
-      resBestTime:   document.getElementById("res-best-time"),
-      resOptDiff:    document.getElementById("res-opt-diff"),
-      resOptTime:    document.getElementById("res-opt-time"),
-      resTotalLaps:  document.getElementById("res-total-laps"),
-      resTopSpeed:   document.getElementById("res-top-speed"),
-      resSectorSrc:  document.getElementById("res-sector-src"),
-      resBestS1:     document.getElementById("res-best-s1"),
-      resBestS2:     document.getElementById("res-best-s2"),
-      resBestS3:     document.getElementById("res-best-s3"),
-      resLapList:    document.getElementById("res-lap-list")
+      bleDot:          document.getElementById("ble-dot"),
+      resBleDot:       document.getElementById("res-ble-dot"),
+      bleName:         document.getElementById("ble-name"),
+      wakeBadge:       document.getElementById("wake-badge"),
+      recDot:          document.getElementById("rec-dot"),
+      recText:         document.getElementById("rec-text"),
+      trackName:       document.getElementById("track-name"),
+      lapCount:        document.getElementById("lap-count"),
+      clock:           document.getElementById("clock"),
+      btnDemo:         document.getElementById("btn-demo"),
+      resBtnDemo:      document.getElementById("res-btn-demo"),
+      resBtnCsv:       document.getElementById("res-btn-csv"),
+      resBtnNew:       document.getElementById("res-btn-new"),
+      resBtnDel:       document.getElementById("res-btn-del"),
+      resSelect:       document.getElementById("res-session-select"),
+      btnBle:          document.getElementById("btn-ble"),
+      lapTime:         document.getElementById("lap-time"),
+      bestTime:        document.getElementById("best-time"),
+      lastTime:        document.getElementById("last-time"),
+      deltaVal:        document.getElementById("delta-val"),
+      deltaSegments:   document.getElementById("delta-segments"),
+      brkNum:          document.getElementById("brk-num"),
+      brkFill:         document.getElementById("brk-fill"),
+      thrNum:          document.getElementById("thr-num"),
+      thrFill:         document.getElementById("thr-fill"),
+      wheel:           document.getElementById("wheel-img"),
+      steerAngle:      document.getElementById("steer-angle"),
+      steerDir:        document.getElementById("steer-dir"),
+      steerDot:        document.getElementById("steer-dot"),
+      steerBox:        document.getElementById("steer-box"),
+      invBadge:        document.getElementById("inv-badge"),
+      speedVal:        document.getElementById("speed-val"),
+      speedBar:        document.getElementById("speed-bar"),
+      waterVal:        document.getElementById("water-val"),
+      waterBar:        document.getElementById("water-bar"),
+      resTrackName:    document.getElementById("res-track-name"),
+      resBestLap:      document.getElementById("res-best-lap"),
+      resBestTime:     document.getElementById("res-best-time"),
+      resOptDiff:      document.getElementById("res-opt-diff"),
+      resOptTime:      document.getElementById("res-opt-time"),
+      resTotalLaps:    document.getElementById("res-total-laps"),
+      resTopSpeed:     document.getElementById("res-top-speed"),
+      resSectorSrc:    document.getElementById("res-sector-src"),
+      resSectorsStrip: document.getElementById("res-sectors-strip"),
+      secChipS4:       document.getElementById("sec-chip-s4"),
+      resBestS1:       document.getElementById("res-best-s1"),
+      resBestS2:       document.getElementById("res-best-s2"),
+      resBestS3:       document.getElementById("res-best-s3"),
+      resBestS4:       document.getElementById("res-best-s4"),
+      resLapList:      document.getElementById("res-lap-list")
     };
 
     // Wake Lock
@@ -844,7 +844,7 @@
       return trace[trace.length - 1].t;
     }
 
-    // 1周分のトラッキング＆ラップ確定（M5StackのGPS実測セクターを優先採用）
+    // 1周分のトラッキング＆ラップ確定（M5StackのGPS実測セクターを優先採用・3/4セクター自動）
     function recordTelemetryForSession(data) {
       const sess = isDemo ? demoSession : currentLiveSession();
       if (data.trackName) sess.trackName = data.trackName;
@@ -875,8 +875,11 @@
           let sectors = null;
           let sectorSrc = "";
 
-          // 1) M5Stack本体がGPSライン交差で計測したセクターがあれば最優先で採用
-          if (data.lastS1Ms > 0 && data.lastS2Ms > 0 && data.lastS3Ms > 0) {
+          // 1) M5Stack本体がGPSライン交差で計測したセクターがあれば最優先で採用（4S/3S自動）
+          if (data.lastS1Ms > 0 && data.lastS2Ms > 0 && data.lastS3Ms > 0 && data.lastS4Ms > 0) {
+            sectors = [Math.round(data.lastS1Ms), Math.round(data.lastS2Ms), Math.round(data.lastS3Ms), Math.round(data.lastS4Ms)];
+            sectorSrc = "GPS";
+          } else if (data.lastS1Ms > 0 && data.lastS2Ms > 0 && data.lastS3Ms > 0) {
             sectors = [Math.round(data.lastS1Ms), Math.round(data.lastS2Ms), Math.round(data.lastS3Ms)];
             sectorSrc = "GPS";
           }
@@ -933,7 +936,7 @@
 
     function syncSessionSelector() {
       if (isDemo) {
-        el.resSelect.innerHTML = `<option value="demo">[DEMO] ${demoSession.trackName || "MOTEGI"} (${demoSession.laps.length}L)</option>`;
+        el.resSelect.innerHTML = `<option value="demo">[DEMO] ${demoSession.trackName || "TC2000"} (${demoSession.laps.length}L)</option>`;
         el.resSelect.disabled = true;
         return;
       }
@@ -960,9 +963,12 @@
         el.resTopSpeed.textContent = "-- km/h";
         el.resSectorSrc.textContent = "--";
         el.resSectorSrc.style.color = "var(--muted)";
+        el.resSectorsStrip.classList.remove("sec-4");
+        el.secChipS4.style.display = "none";
         el.resBestS1.textContent = "--.--";
         el.resBestS2.textContent = "--.--";
         el.resBestS3.textContent = "--.--";
+        el.resBestS4.textContent = "--.--";
         el.resLapList.innerHTML = `
           <div class="empty-state">
             <strong>まだラップデータがありません</strong>
@@ -971,9 +977,13 @@
         return;
       }
 
+      const secCount = laps.some((l) => l.sectors && l.sectors.length === 4) ? 4 : 3;
+      el.resSectorsStrip.classList.toggle("sec-4", secCount === 4);
+      el.secChipS4.style.display = secCount === 4 ? "flex" : "none";
+
       let bestLapObj = laps[0];
       let topSpeed = 0;
-      let bestSec = [Infinity, Infinity, Infinity];
+      let bestSec = Array(secCount).fill(Infinity);
       let hasGpsSec = false;
       let hasAutoSec = false;
 
@@ -982,8 +992,8 @@
         if (item.maxSpeed > topSpeed) topSpeed = item.maxSpeed;
         if (item.sectorSrc === "GPS") hasGpsSec = true;
         else if (item.sectorSrc === "AUTO") hasAutoSec = true;
-        if (item.sectors && item.sectors.length === 3) {
-          for (let i = 0; i < 3; i++) {
+        if (item.sectors && item.sectors.length === secCount) {
+          for (let i = 0; i < secCount; i++) {
             if (item.sectors[i] > 0 && item.sectors[i] < bestSec[i]) {
               bestSec[i] = item.sectors[i];
             }
@@ -992,7 +1002,7 @@
       }
 
       const hasOpt = bestSec.every((v) => isFinite(v));
-      const optMs = hasOpt ? (bestSec[0] + bestSec[1] + bestSec[2]) : null;
+      const optMs = hasOpt ? bestSec.reduce((sum, v) => sum + v, 0) : null;
 
       el.resBestLap.textContent = `LAP ${String(bestLapObj.lap).padStart(2, "0")}`;
       el.resBestTime.textContent = formatTime(bestLapObj.timeMs);
@@ -1016,12 +1026,14 @@
         el.resBestS1.textContent = formatSector(bestSec[0]);
         el.resBestS2.textContent = formatSector(bestSec[1]);
         el.resBestS3.textContent = formatSector(bestSec[2]);
+        el.resBestS4.textContent = secCount === 4 ? formatSector(bestSec[3]) : "--.--";
       } else {
         el.resOptTime.textContent = "--:--.--";
         el.resOptDiff.textContent = "--";
         el.resBestS1.textContent = "--.--";
         el.resBestS2.textContent = "--.--";
         el.resBestS3.textContent = "--.--";
+        el.resBestS4.textContent = "--.--";
       }
 
       let html = "";
@@ -1035,19 +1047,13 @@
         const vmaxHtml = item.maxSpeed > 0 ? `${item.maxSpeed}<small>km/h</small>` : `--`;
 
         let secHtml = "";
-        if (item.sectors && item.sectors.length === 3) {
-          secHtml = `
-            <div class="lap-sector-detail">
-              <div class="lap-sec-box ${item.sectors[0] === bestSec[0] ? "sec-best" : ""}">
-                <span>S1</span><span>${formatSector(item.sectors[0])}</span>
-              </div>
-              <div class="lap-sec-box ${item.sectors[1] === bestSec[1] ? "sec-best" : ""}">
-                <span>S2</span><span>${formatSector(item.sectors[1])}</span>
-              </div>
-              <div class="lap-sec-box ${item.sectors[2] === bestSec[2] ? "sec-best" : ""}">
-                <span>S3</span><span>${formatSector(item.sectors[2])}</span>
-              </div>
-            </div>`;
+        if (item.sectors && item.sectors.length >= 3) {
+          const is4 = item.sectors.length === 4;
+          const boxes = item.sectors.map((ms, si) => {
+            const isSecBest = item.sectors.length === secCount && ms === bestSec[si];
+            return `<div class="lap-sec-box ${isSecBest ? "sec-best" : ""}"><span>S${si + 1}</span><span>${formatSector(ms)}</span></div>`;
+          }).join("");
+          secHtml = `<div class="lap-sector-detail ${is4 ? "sec-4" : ""}">${boxes}</div>`;
         }
 
         html += `
@@ -1100,13 +1106,14 @@
         return;
       }
       const bestMs = Math.min(...sess.laps.map((l) => l.timeMs));
-      const lines = ["lap,lap_time,lap_ms,diff_sec,vmax_kmh,s1_sec,s2_sec,s3_sec,sector_src"];
+      const lines = ["lap,lap_time,lap_ms,diff_sec,vmax_kmh,s1_sec,s2_sec,s3_sec,s4_sec,sector_src"];
       for (const l of sess.laps) {
         const diff = ((l.timeMs - bestMs) / 1000).toFixed(2);
-        const s1 = l.sectors ? (l.sectors[0] / 1000).toFixed(2) : "";
-        const s2 = l.sectors ? (l.sectors[1] / 1000).toFixed(2) : "";
-        const s3 = l.sectors ? (l.sectors[2] / 1000).toFixed(2) : "";
-        lines.push(`${l.lap},${formatTime(l.timeMs)},${l.timeMs},${diff},${l.maxSpeed || ""},${s1},${s2},${s3},${l.sectorSrc || ""}`);
+        const s1 = l.sectors && l.sectors[0] ? (l.sectors[0] / 1000).toFixed(2) : "";
+        const s2 = l.sectors && l.sectors[1] ? (l.sectors[1] / 1000).toFixed(2) : "";
+        const s3 = l.sectors && l.sectors[2] ? (l.sectors[2] / 1000).toFixed(2) : "";
+        const s4 = l.sectors && l.sectors[3] ? (l.sectors[3] / 1000).toFixed(2) : "";
+        lines.push(`${l.lap},${formatTime(l.timeMs)},${l.timeMs},${diff},${l.maxSpeed || ""},${s1},${s2},${s3},${s4},${l.sectorSrc || ""}`);
       }
       const d = new Date(sess.startedAt || Date.now());
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
@@ -1168,8 +1175,21 @@
 
       const sDeg = steerInvert ? -data.steerDeg : data.steerDeg;
       el.wheel.style.transform = `rotate(${sDeg}deg)`;
-      const dotPct = 50 + (sDeg / 180) * 50;
-      el.steerDot.style.left = `${Math.max(4, Math.min(96, dotPct))}%`;
+      const absDeg = Math.round(Math.abs(sDeg));
+      if (absDeg === 0) {
+        el.steerAngle.textContent = "0°";
+        el.steerDir.textContent = "CENTER";
+      } else if (sDeg > 0) {
+        el.steerAngle.textContent = `R ${absDeg}°`;
+        el.steerDir.textContent = "RIGHT";
+      } else {
+        el.steerAngle.textContent = `L ${absDeg}°`;
+        el.steerDir.textContent = "LEFT";
+      }
+      const ratio = Math.max(-1, Math.min(1, sDeg / 180));
+      const t = 0.5 + ratio * 0.5;
+      el.steerDot.setAttribute("cx", (16 + 128 * t).toFixed(1));
+      el.steerDot.setAttribute("cy", (10 + 36 * t * (1 - t)).toFixed(1));
 
       const spd = Math.max(0, Math.round(data.speedKmh));
       el.speedVal.textContent = `${spd}`;
@@ -1200,7 +1220,7 @@
       }
     }
 
-    // BLE 62バイトパケット解析（旧50バイトにも後方互換）
+    // BLE 66バイトパケット解析（旧50/62バイトにも後方互換）
     function onBleData(value) {
       if (value.byteLength < 34) return;
       const view = new DataView(value.buffer, value.byteOffset, value.byteLength);
@@ -1221,7 +1241,8 @@
         lastLapTimeMs: 0,
         lastS1Ms:      0,
         lastS2Ms:      0,
-        lastS3Ms:      0
+        lastS3Ms:      0,
+        lastS4Ms:      0
       };
 
       let tName = "";
@@ -1239,6 +1260,9 @@
         data.lastS1Ms = view.getUint32(50, true);
         data.lastS2Ms = view.getUint32(54, true);
         data.lastS3Ms = view.getUint32(58, true);
+      }
+      if (value.byteLength >= 66) {
+        data.lastS4Ms = view.getUint32(62, true);
       }
 
       scheduleHUD(data);
@@ -1434,7 +1458,8 @@
           sectorMode:    1,
           lastS1Ms:      demoS1,
           lastS2Ms:      demoS2,
-          lastS3Ms:      demoS3
+          lastS3Ms:      demoS3,
+          lastS4Ms:      0
         });
       }, 50);
     }
