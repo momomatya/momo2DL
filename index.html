@@ -79,6 +79,40 @@
       color: var(--text); font-weight: 700; white-space: nowrap; flex-shrink: 0;
     }
 
+    /* 検索キーワード: Motorsports Style Enhancements */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .wheel-img {
+      width: min(100%, 146px);
+      height: min(100%, 146px);
+      max-height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+      transition: transform 0.03s linear;
+      transform-origin: center;
+      will-change: transform;
+    }
+
+    /* ゲージのドットにほのかな発光感 */
+    #steer-dot {
+      fill: #ffffff;
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.8));
+    }
+    
+
     /* ビュー切替（横画面＝HUD / 縦画面＝セッションリザルト） */
     .hud-view {
       position: fixed; inset: 0;
